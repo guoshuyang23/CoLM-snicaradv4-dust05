@@ -2,150 +2,135 @@
 
 MODULE MOD_DataType
 
-!-----------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    Definations of data types used in CoLM.
-!
-!    Most frequently used data types in CoLM are "blocked" data types
-!    including,
-!    1. Blocked 2D data of 4-byte integer type;
-!    2. Blocked 2D data of 8-byte float type;
-!    3. Blocked 3D data of 8-byte float type;
-!    4. Blocked 4D data of 8-byte float type;
-!    
-!    Subroutines are used to 
-!    1. allocate memory;
-!    2. flush data values;
-!    3. copy data;
-!    4. do linear transformation and interpolations.
-!   
-! Created by Shupeng Zhang, May 2023
-!-----------------------------------------------------------------------
+   !-----------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    Definations of data types used in CoLM.
+   !
+   !    Most frequently used data types in CoLM are "blocked" data types
+   !    including,
+   !    1. Blocked 2D data of 4-byte integer type;
+   !    2. Blocked 2D data of 8-byte float type;
+   !    3. Blocked 3D data of 8-byte float type;
+   !    4. Blocked 4D data of 8-byte float type;
+   !    
+   !    Subroutines are used to 
+   !    1. allocate memory;
+   !    2. flush data values;
+   !    3. copy data;
+   !    4. do linear transformation and interpolations.
+   !   
+   ! Created by Shupeng Zhang, May 2023
+   !-----------------------------------------------------------------------
 
    USE MOD_Precision
 
    ! ---- data types ----
    !-------
-   type :: pointer_real8_1d
-      real(r8), allocatable :: val(:)
+   TYPE :: pointer_real8_1d
+      REAL(r8), allocatable :: val(:)
    CONTAINS 
       final :: pointer_real8_1d_free_mem
-   END type pointer_real8_1d
+   END TYPE pointer_real8_1d
 
    !-------
-   type :: pointer_int8_1d
-      integer(1), allocatable :: val(:)
-   CONTAINS 
-      final :: pointer_int8_1d_free_mem
-   END type pointer_int8_1d
-
-   !-------
-   type :: pointer_int32_1d
-      integer, allocatable :: val(:)
+   TYPE :: pointer_int32_1d
+      INTEGER, allocatable :: val(:)
    CONTAINS 
       final :: pointer_int32_1d_free_mem
-   END type pointer_int32_1d
+   END TYPE pointer_int32_1d
 
    !-------
-   type :: pointer_int64_1d
-      integer*8, allocatable :: val(:)
+   TYPE :: pointer_int64_1d
+      INTEGER*8, allocatable :: val(:)
    CONTAINS 
       final :: pointer_int64_1d_free_mem
-   END type pointer_int64_1d
+   END TYPE pointer_int64_1d
 
    !-------
-   type :: pointer_logic_1d
-      logical, allocatable :: val(:)
-   CONTAINS 
-      final :: pointer_logic_1d_free_mem
-   END type pointer_logic_1d
-
-   !-------
-   type :: pointer_int32_2d
-      integer, allocatable :: val (:,:)
+   TYPE :: pointer_int32_2d
+      INTEGER, allocatable :: val (:,:)
    CONTAINS 
       final :: pointer_int32_2d_free_mem
-   END type pointer_int32_2d
+   END TYPE pointer_int32_2d
 
-   type :: block_data_int32_2d
-      type(pointer_int32_2d), allocatable :: blk (:,:)
+   TYPE :: block_data_int32_2d
+      TYPE(pointer_int32_2d), allocatable :: blk (:,:)
    CONTAINS
       final :: block_data_int32_2d_free_mem
-   END type block_data_int32_2d
+   END TYPE block_data_int32_2d
 
    !-------
-   type :: pointer_real8_2d
-      real(r8), allocatable :: val (:,:)
+   TYPE :: pointer_real8_2d
+      REAL(r8), allocatable :: val (:,:)
    CONTAINS 
       final :: pointer_real8_2d_free_mem
-   END type pointer_real8_2d
+   END TYPE pointer_real8_2d
 
-   type :: block_data_real8_2d
-      type(pointer_real8_2d), allocatable :: blk (:,:)
+   TYPE :: block_data_real8_2d
+      TYPE(pointer_real8_2d), allocatable :: blk (:,:)
    CONTAINS
       final :: block_data_real8_2d_free_mem
-   END type block_data_real8_2d
+   END TYPE block_data_real8_2d
 
    !-------
-   type :: pointer_real8_3d
-      real(r8), allocatable :: val (:,:,:)
+   TYPE :: pointer_real8_3d
+      REAL(r8), allocatable :: val (:,:,:)
    CONTAINS 
       final :: pointer_real8_3d_free_mem
-   END type pointer_real8_3d
+   END TYPE pointer_real8_3d
 
-   type :: block_data_real8_3d
-      integer :: lb1, ub1
-      type(pointer_real8_3d), allocatable :: blk (:,:)
+   TYPE :: block_data_real8_3d
+      INTEGER :: lb1, ub1
+      TYPE(pointer_real8_3d), allocatable :: blk (:,:)
    CONTAINS
       final :: block_data_real8_3d_free_mem
-   END type block_data_real8_3d
+   END TYPE block_data_real8_3d
 
    !-------
-   type :: pointer_real8_4d
-      real(r8), allocatable :: val (:,:,:,:)
+   TYPE :: pointer_real8_4d
+      REAL(r8), allocatable :: val (:,:,:,:)
    CONTAINS 
       final :: pointer_real8_4d_free_mem
-   END type pointer_real8_4d
+   END TYPE pointer_real8_4d
 
-   type :: block_data_real8_4d
-      integer :: lb1, ub1, lb2, ub2
-      type(pointer_real8_4d), allocatable :: blk (:,:)
+   TYPE :: block_data_real8_4d
+      INTEGER :: lb1, ub1, lb2, ub2
+      TYPE(pointer_real8_4d), allocatable :: blk (:,:)
    CONTAINS
       final :: block_data_real8_4d_free_mem
-   END type block_data_real8_4d
+   END TYPE block_data_real8_4d
 
    ! ---- PUBLIC subroutines ----
    !------
-   INTERFACE allocate_block_data
+   interface allocate_block_data
       MODULE procedure allocate_block_data_int32_2d
       MODULE procedure allocate_block_data_real8_2d
       MODULE procedure allocate_block_data_real8_3d
       MODULE procedure allocate_block_data_real8_4d
-   END INTERFACE allocate_block_data
+   END interface allocate_block_data
 
    !------
-   INTERFACE flush_block_data
+   interface flush_block_data
       MODULE procedure flush_block_data_int32_2d
       MODULE procedure flush_block_data_real8_2d
       MODULE procedure flush_block_data_real8_3d
       MODULE procedure flush_block_data_real8_4d
-   END INTERFACE flush_block_data
+   END interface flush_block_data
 
    !-----
    PUBLIC :: block_data_linear_transform
    PUBLIC :: block_data_copy
    PUBLIC :: block_data_linear_interp
-   PUBLIC :: block_data_division
 
 CONTAINS
 
    !------------------
    SUBROUTINE pointer_real8_1d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_real8_1d) :: this
+      TYPE(pointer_real8_1d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -154,24 +139,11 @@ CONTAINS
    END SUBROUTINE pointer_real8_1d_free_mem 
 
    !------------------
-   SUBROUTINE pointer_int8_1d_free_mem (this)
-
-   IMPLICIT NONE
-
-   type(pointer_int8_1d) :: this
-
-      IF (allocated(this%val)) THEN
-         deallocate(this%val)
-      ENDIF
-
-   END SUBROUTINE pointer_int8_1d_free_mem 
-
-   !------------------
    SUBROUTINE pointer_int32_1d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_int32_1d) :: this
+      TYPE(pointer_int32_1d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -182,9 +154,9 @@ CONTAINS
    !------------------
    SUBROUTINE pointer_int64_1d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_int64_1d) :: this
+      TYPE(pointer_int64_1d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -193,24 +165,11 @@ CONTAINS
    END SUBROUTINE pointer_int64_1d_free_mem 
 
    !------------------
-   SUBROUTINE pointer_logic_1d_free_mem (this)
-
-   IMPLICIT NONE
-
-   type(pointer_logic_1d) :: this
-
-      IF (allocated(this%val)) THEN
-         deallocate(this%val)
-      ENDIF
-
-   END SUBROUTINE pointer_logic_1d_free_mem 
-
-   !------------------
    SUBROUTINE pointer_int32_2d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_int32_2d) :: this
+      TYPE(pointer_int32_2d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -221,16 +180,16 @@ CONTAINS
    !------------------
    SUBROUTINE allocate_block_data_int32_2d (grid, gdata)
 
-   USE MOD_Grid
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Grid
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(grid_type), intent(in) :: grid
-   type(block_data_int32_2d), intent(out) :: gdata
+      TYPE(grid_type), intent(in) :: grid
+      TYPE(block_data_int32_2d), intent(out) :: gdata
 
       ! Local variables
-      integer :: iblkme, iblk, jblk
+      INTEGER :: iblkme, iblk, jblk
 
       allocate (gdata%blk (gblock%nxblk,gblock%nyblk))
 
@@ -245,13 +204,13 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_int32_2d_free_mem (this)
 
-   USE MOD_Block
-   IMPLICIT NONE
+      USE MOD_Block
+      IMPLICIT NONE
 
-   type(block_data_int32_2d) :: this
+      TYPE(block_data_int32_2d) :: this
 
-   ! Local variables
-   integer :: iblk, jblk
+      ! Local variables
+      INTEGER :: iblk, jblk
 
       IF (allocated (this%blk)) THEN
          DO jblk = 1, gblock%nyblk
@@ -270,9 +229,9 @@ CONTAINS
    !------------------
    SUBROUTINE pointer_real8_2d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_real8_2d) :: this
+      TYPE(pointer_real8_2d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -283,16 +242,16 @@ CONTAINS
    !------------------
    SUBROUTINE allocate_block_data_real8_2d (grid, gdata)
 
-   USE MOD_Grid
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Grid
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(grid_type), intent(in) :: grid
-   type(block_data_real8_2d), intent(out) :: gdata
+      TYPE(grid_type), intent(in) :: grid
+      TYPE(block_data_real8_2d), intent(out) :: gdata
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       allocate (gdata%blk (gblock%nxblk,gblock%nyblk))
 
@@ -307,13 +266,13 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_real8_2d_free_mem (this)
 
-   USE MOD_Block
-   IMPLICIT NONE
+      USE MOD_Block
+      IMPLICIT NONE
 
-   type(block_data_real8_2d) :: this
+      TYPE(block_data_real8_2d) :: this
 
       ! Local variables
-      integer :: iblk, jblk
+      INTEGER :: iblk, jblk
       
       IF (allocated (this%blk)) THEN
          DO jblk = 1, gblock%nyblk
@@ -332,9 +291,9 @@ CONTAINS
    !------------------
    SUBROUTINE pointer_real8_3d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_real8_3d) :: this
+      TYPE(pointer_real8_3d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -345,18 +304,18 @@ CONTAINS
    !------------------
    SUBROUTINE allocate_block_data_real8_3d (grid, gdata, ndim1, lb1)
 
-   USE MOD_Grid
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Grid
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(grid_type), intent(in) :: grid
-   type(block_data_real8_3d), intent(out) :: gdata
-   integer, intent(in) :: ndim1
-   integer, intent(in), optional :: lb1
+      TYPE(grid_type), intent(in) :: grid
+      TYPE(block_data_real8_3d), intent(out) :: gdata
+      INTEGER, intent(in) :: ndim1
+      INTEGER, intent(in), optional :: lb1
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       allocate (gdata%blk (gblock%nxblk,gblock%nyblk))
       
@@ -379,13 +338,13 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_real8_3d_free_mem (this)
 
-   USE MOD_Block
-   IMPLICIT NONE
+      USE MOD_Block
+      IMPLICIT NONE
 
-   type(block_data_real8_3d) :: this
+      TYPE(block_data_real8_3d) :: this
 
-   ! Local variables
-   integer :: iblk, jblk
+      ! Local variables
+      INTEGER :: iblk, jblk
 
       IF (allocated (this%blk)) THEN
          DO jblk = 1, gblock%nyblk
@@ -404,9 +363,9 @@ CONTAINS
    !------------------
    SUBROUTINE pointer_real8_4d_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(pointer_real8_4d) :: this
+      TYPE(pointer_real8_4d) :: this
 
       IF (allocated(this%val)) THEN
          deallocate(this%val)
@@ -417,18 +376,18 @@ CONTAINS
    !------------------
    SUBROUTINE allocate_block_data_real8_4d (grid, gdata, ndim1, ndim2, lb1, lb2)
 
-   USE MOD_Grid
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Grid
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(grid_type), intent(in) :: grid
-   type(block_data_real8_4d), intent(out) :: gdata
-   integer, intent(in) :: ndim1, ndim2
-   integer, intent(in), optional :: lb1, lb2
+      TYPE(grid_type), intent(in) :: grid
+      TYPE(block_data_real8_4d), intent(out) :: gdata
+      INTEGER, intent(in) :: ndim1, ndim2
+      INTEGER, intent(in), optional :: lb1, lb2
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       allocate (gdata%blk (gblock%nxblk,gblock%nyblk))
 
@@ -460,13 +419,13 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_real8_4d_free_mem (this)
 
-   USE MOD_Block
-   IMPLICIT NONE
+      USE MOD_Block
+      IMPLICIT NONE
 
-   type(block_data_real8_4d) :: this
+      TYPE(block_data_real8_4d) :: this
 
-   ! Local variables
-   integer :: iblk, jblk
+      ! Local variables
+      INTEGER :: iblk, jblk
 
       IF (allocated (this%blk)) THEN
          DO jblk = 1, gblock%nyblk
@@ -485,16 +444,16 @@ CONTAINS
    !------------------
    SUBROUTINE flush_block_data_real8_2d (gdata, spval)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_2d), intent(inout) :: gdata
-   real(r8), intent(in) :: spval
+      TYPE(block_data_real8_2d), intent(inout) :: gdata
+      REAL(r8), intent(in) :: spval
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -507,16 +466,16 @@ CONTAINS
    !------------------
    SUBROUTINE flush_block_data_int32_2d (gdata, spval)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_int32_2d), intent(inout) :: gdata
-   integer, intent(in) :: spval
+      TYPE(block_data_int32_2d), intent(inout) :: gdata
+      INTEGER, intent(in) :: spval
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -529,16 +488,16 @@ CONTAINS
    !------------------
    SUBROUTINE flush_block_data_real8_3d (gdata, spval)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_3d), intent(inout) :: gdata
-   real(r8), intent(in) :: spval
+      TYPE(block_data_real8_3d), intent(inout) :: gdata
+      REAL(r8), intent(in) :: spval
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -551,16 +510,16 @@ CONTAINS
    !------------------
    SUBROUTINE flush_block_data_real8_4d (gdata, spval)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_4d), intent(inout) :: gdata
-   real(r8), intent(in) :: spval
+      TYPE(block_data_real8_4d), intent(inout) :: gdata
+      REAL(r8), intent(in) :: spval
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -573,17 +532,17 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_linear_transform (gdata, scl, dsp)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_2d), intent(inout) :: gdata
-   real(r8), intent(in), optional :: scl
-   real(r8), intent(in), optional :: dsp
+      TYPE(block_data_real8_2d), intent(inout) :: gdata
+      REAL(r8), intent(in), optional :: scl
+      REAL(r8), intent(in), optional :: dsp
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       IF (present(scl)) THEN
          DO iblkme = 1, gblock%nblkme 
@@ -606,17 +565,17 @@ CONTAINS
    !------------------
    SUBROUTINE block_data_copy (gdata_from, gdata_to, sca)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_2d), intent(in)    :: gdata_from
-   type(block_data_real8_2d), intent(inout) :: gdata_to
-   real(r8), intent(in), optional :: sca
+      TYPE(block_data_real8_2d), intent(in)    :: gdata_from
+      TYPE(block_data_real8_2d), intent(inout) :: gdata_to
+      REAL(r8), intent(in), optional :: sca
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -634,17 +593,17 @@ CONTAINS
    SUBROUTINE block_data_linear_interp ( &
          gdata_from1, alp1, gdata_from2, alp2, gdata_to)
 
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   IMPLICIT NONE
+      USE MOD_Precision
+      USE MOD_Block
+      USE MOD_SPMD_Task
+      IMPLICIT NONE
 
-   type(block_data_real8_2d), intent(in)    :: gdata_from1, gdata_from2
-   real(r8), intent(in) :: alp1, alp2 
-   type(block_data_real8_2d), intent(inout) :: gdata_to
+      TYPE(block_data_real8_2d), intent(in)    :: gdata_from1, gdata_from2
+      REAL(r8), intent(in) :: alp1, alp2 
+      TYPE(block_data_real8_2d), intent(inout) :: gdata_to
 
-   ! Local variables
-   integer :: iblkme, iblk, jblk
+      ! Local variables
+      INTEGER :: iblkme, iblk, jblk
 
       DO iblkme = 1, gblock%nblkme 
          iblk = gblock%xblkme(iblkme)
@@ -656,54 +615,5 @@ CONTAINS
 
    END SUBROUTINE block_data_linear_interp
 
-   !-----------------
-   SUBROUTINE block_data_division (gdata, sumdata, spv)
-
-   USE MOD_Precision
-   USE MOD_Block
-   USE MOD_SPMD_Task
-   USE MOD_Vars_Global, only : spval
-   IMPLICIT NONE
-
-   type(block_data_real8_2d), intent(inout) :: gdata
-   type(block_data_real8_2d), intent(inout) :: sumdata
-   real(r8), intent(in), optional :: spv
-
-   ! Local variables
-   integer :: iblkme, iblk, jblk
-
-      IF (p_is_io) THEN
-
-         IF (.not. present(spv)) THEN
-
-            DO iblkme = 1, gblock%nblkme 
-               iblk = gblock%xblkme(iblkme)
-               jblk = gblock%yblkme(iblkme)
-               WHERE (sumdata%blk(iblk,jblk)%val > 0.)
-                  gdata%blk(iblk,jblk)%val = &
-                     gdata%blk(iblk,jblk)%val / sumdata%blk(iblk,jblk)%val
-               ELSEWHERE
-                  gdata%blk(iblk,jblk)%val = spval
-               ENDWHERE 
-            ENDDO
-
-         ELSE
-
-            DO iblkme = 1, gblock%nblkme 
-               iblk = gblock%xblkme(iblkme)
-               jblk = gblock%yblkme(iblkme)
-               WHERE ((sumdata%blk(iblk,jblk)%val > 0.) .and. (gdata%blk(iblk,jblk)%val /= spv))
-                  gdata%blk(iblk,jblk)%val = &
-                     gdata%blk(iblk,jblk)%val / sumdata%blk(iblk,jblk)%val
-               ELSEWHERE
-                  gdata%blk(iblk,jblk)%val = spv
-               ENDWHERE 
-            ENDDO
-
-         ENDIF
-
-      ENDIF
-
-   END SUBROUTINE block_data_division
       
 END MODULE MOD_DataType

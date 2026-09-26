@@ -13,7 +13,7 @@ MODULE MOD_UserSpecifiedForcing
    !     10) WFDE5         11) CRUJRA        12) WFDEI
    !     13) JRA55         14) GDAS          15) CLDAS
    !     16) CMFD          17) TPMFD         18) CMIP6
-   !     19) POINT         20) JRA3Q         21) CRA40
+   !     19) POINT
    !
    !     PLEASE modify the following codes when specified forcing used
    ! ------------------------------------------------------------
@@ -24,6 +24,7 @@ MODULE MOD_UserSpecifiedForcing
 !References:
 !-------------------
    !---In preparation
+
 
 !ANCILLARY FUNCTIONS AND SUBROUTINES
 !-------------------
@@ -38,9 +39,9 @@ MODULE MOD_UserSpecifiedForcing
    ! Siguang Zhu and Nan Wei, 10/2014: metpreprocess for forc_q calibration
    ! Hua Yuan, 04/2014: initial code of forcing structure for CoLM2014
 
-   USE MOD_Precision
+   use MOD_Precision
 
-   IMPLICIT NONE
+   implicit none
 
    character(len=256) :: dataset
 
@@ -52,8 +53,8 @@ MODULE MOD_UserSpecifiedForcing
    integer  :: NVAR      ! variable number of forcing data
    integer  :: startyr   ! start year of forcing data        <MARK #1>
    integer  :: startmo   ! start month of forcing data
-   integer  :: endyr     ! END year of forcing data
-   integer  :: endmo     ! END month of forcing data
+   integer  :: endyr     ! end year of forcing data
+   integer  :: endmo     ! end month of forcing data
 
    integer, allocatable :: dtime(:)          ! time interval of forcing data
    integer, allocatable :: offset(:)         ! offset of forcing data
@@ -73,26 +74,26 @@ MODULE MOD_UserSpecifiedForcing
    character(len=256), allocatable :: tintalgo(:)  ! interpolation algorithm
 
    ! ----- public subroutines -----
-   PUBLIC :: init_user_specified_forcing ! initialization of the selected forcing dataset
-   PUBLIC :: metfilename                 ! identify the forcing file name
-   PUBLIC :: metpreprocess               ! preprocess the forcing data
+   public :: init_user_specified_forcing ! initialization of the selected forcing dataset
+   public :: metfilename                 ! identify the forcing file name
+   public :: metpreprocess               ! preprocess the forcing data
 
 CONTAINS
 
    ! ----------------
-   SUBROUTINE init_user_specified_forcing
+   subroutine init_user_specified_forcing
 
-   USE MOD_Namelist
-   IMPLICIT NONE
+      use MOD_Namelist
+      implicit none
 
-   ! Local variables
-   integer :: ivar,NVAR_default
+      ! Local variables
+      integer :: ivar,NVAR_default
 
       NVAR = DEF_forcing%NVAR
       NVAR_default=NVAR
-      IF (DEF_USE_CBL_HEIGHT) THEN
+      if (DEF_USE_CBL_HEIGHT) then
          NVAR=NVAR+1
-      ENDIF
+      endif
 
       IF (allocated(dtime )) deallocate(dtime)
       IF (allocated(offset)) deallocate(offset)
@@ -128,39 +129,39 @@ CONTAINS
 
       groupby          = DEF_forcing%groupby          ! file grouped by year/month
 
-      DO ivar = 1, NVAR_default
+      do ivar = 1, NVAR_default
          fprefix (ivar) = DEF_forcing%fprefix(ivar)  ! file prefix
          vname   (ivar) = DEF_forcing%vname(ivar)    ! variable name
          tintalgo(ivar) = DEF_forcing%tintalgo(ivar) ! interpolation algorithm
-      END DO
-      IF (DEF_USE_CBL_HEIGHT) THEN
+      end do
+      if (DEF_USE_CBL_HEIGHT) then
          fprefix (NVAR) = DEF_forcing%CBL_fprefix
          vname   (NVAR) = DEF_forcing%CBL_vname
          tintalgo(NVAR) = DEF_forcing%CBL_tintalgo
          dtime(NVAR)    = DEF_forcing%CBL_dtime
          offset(NVAR)   = DEF_forcing%CBL_offset
-      ENDIF
-   END SUBROUTINE init_user_specified_forcing
+      endif
+   end subroutine init_user_specified_forcing
 
    ! ----------------
    FUNCTION metfilename(year, month, day, var_i)
 
-   USE MOD_Namelist
-   IMPLICIT NONE
+      use MOD_Namelist
+      implicit none
 
-   integer, intent(in) :: year
-   integer, intent(in) :: month
-   integer, intent(in) :: day
-   integer, intent(in) :: var_i
-   character(len=256)  :: metfilename
-   character(len=256)  :: yearstr
-   character(len=256)  :: monthstr
+      integer, intent(in) :: year
+      integer, intent(in) :: month
+      integer, intent(in) :: day
+      integer, intent(in) :: var_i
+      character(len=256)  :: metfilename
+      character(len=256)  :: yearstr
+      character(len=256)  :: monthstr
 
       write(yearstr, '(I4.4)') year
       write(monthstr, '(I2.2)') month
 
-      select CASE (trim(DEF_forcing%dataset))
-      CASE ('PRINCETON') ! Princeton forcing data
+      select case (trim(DEF_forcing%dataset))
+      case ('PRINCETON') ! Princeton forcing data
       !DESCRIPTION
       !===========
          !---Princeton Global Meteorological Forcing Dataset for Land Surface Modeling
@@ -180,7 +181,7 @@ CONTAINS
          !---2022.05.01   Zhongwang Wei @ SYSU: remove the "z" dimension
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(yearstr)//'.nc'
-      CASE ('GSWP3')     ! GSWP3 forcing data
+      case ('GSWP3')     ! GSWP3 forcing data
       !DESCRIPTION
       !===========
          !---Global Meteorological Forcing Dataset for Global Soil Wetness Project Phase 3
@@ -200,7 +201,7 @@ CONTAINS
       !----------------
          !---
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(monthstr)//'.nc'
-      CASE ('QIAN')      ! Qian forcing data
+      case ('QIAN')      ! Qian forcing data
       !DESCRIPTION
       !===========
          !---Qian Global Meteorological Forcing Dataset from 1948 to 2004
@@ -219,7 +220,7 @@ CONTAINS
          !---
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(monthstr)//'.nc'
-      CASE ('CRUNCEPV4') ! CRUNCEP V4 forcing data
+      case ('CRUNCEPV4') ! CRUNCEP V4 forcing data
       !DESCRIPTION
       !===========
          !---CRUNCEP Version 4 - Atmospheric Forcing Data for the Community Land Model
@@ -238,7 +239,7 @@ CONTAINS
          !---
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(monthstr)//'.nc'
-      CASE ('CRUNCEPV7') ! CRUNCEP V7 forcing data
+      case ('CRUNCEPV7') ! CRUNCEP V7 forcing data
       !DESCRIPTION
       !===========
          !---CRUNCEP Version 7 - Atmospheric Forcing Data for the Community Land Model
@@ -260,7 +261,7 @@ CONTAINS
          !---
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(monthstr)//'.nc'
-      CASE ('ERA5LAND') ! ERA5-Land forcing data
+      case ('ERA5LAND') ! ERA5-Land forcing data
       !DESCRIPTION
       !===========
          !---enhanced global dataset for the land component of the fifth
@@ -282,25 +283,25 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'_'//trim(monthstr)
-         select CASE (var_i)
-         CASE (1)
+         select case (var_i)
+         case (1)
             metfilename = trim(metfilename) // '_2m_temperature.nc'
-         CASE (2)
+         case (2)
             metfilename = trim(metfilename) //'_specific_humidity.nc'
-         CASE (3)
+         case (3)
             metfilename = trim(metfilename) //'_surface_pressure.nc'
-         CASE (4)
+         case (4)
             metfilename = trim(metfilename) //'_total_precipitation_m_hr.nc'
-         CASE (5)
+         case (5)
             metfilename = trim(metfilename) //'_10m_u_component_of_wind.nc'
-         CASE (6)
+         case (6)
             metfilename = trim(metfilename) //'_10m_v_component_of_wind.nc'
-         CASE (7)
+         case (7)
             metfilename = trim(metfilename) //'_surface_solar_radiation_downwards_w_m2.nc'
-         CASE (8)
+         case (8)
             metfilename = trim(metfilename) //'_surface_thermal_radiation_downwards_w_m2.nc'
          END select
-      CASE ('ERA5') ! ERA5 forcing data
+      case ('ERA5') ! ERA5 forcing data
       !DESCRIPTION
       !===========
          !---The fifth generation of European ReAnalysis (ERA5)
@@ -320,25 +321,25 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'_'//trim(monthstr)
-         select CASE (var_i)
-         CASE (1)
+         select case (var_i)
+         case (1)
             metfilename = trim(metfilename) // '_2m_temperature.nc4'
-         CASE (2)
+         case (2)
             metfilename = trim(metfilename) //'_q.nc4'
-         CASE (3)
+         case (3)
             metfilename = trim(metfilename) //'_surface_pressure.nc4'
-         CASE (4)
+         case (4)
             metfilename = trim(metfilename) //'_mean_total_precipitation_rate.nc4'
-         CASE (5)
+         case (5)
             metfilename = trim(metfilename) //'_10m_u_component_of_wind.nc4'
-         CASE (6)
+         case (6)
             metfilename = trim(metfilename) //'_10m_v_component_of_wind.nc4'
-         CASE (7)
+         case (7)
             metfilename = trim(metfilename) //'_mean_surface_downward_short_wave_radiation_flux.nc4'
-         CASE (8)
+         case (8)
             metfilename = trim(metfilename) //'_mean_surface_downward_long_wave_radiation_flux.nc4'
          END select
-      CASE ('MSWX') ! MSWX forcing data
+      case ('MSWX') ! MSWX forcing data
       !DESCRIPTION
       !===========
          !---Multi-Source Weather forcing data
@@ -358,7 +359,7 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: Regroup data into monthly
 
          metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'_'//trim(monthstr)//'.nc'
-      CASE ('WFDE5')
+      case ('WFDE5')
       !DESCRIPTION
       !===========
          !---WATCH Forcing Data methodology applied to ERA5 reanalysis data
@@ -378,7 +379,7 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//trim(monthstr)//'_v2.0.nc'
-      CASE ('CRUJRA')
+      case ('CRUJRA')
       !DESCRIPTION
       !===========
          !---Collection of CRU JRA forcing datasets of gridded land surface blend
@@ -403,7 +404,7 @@ CONTAINS
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'.365d.noc.nc'
 
 
-      CASE ('WFDEI')
+      case ('WFDEI')
       !DESCRIPTION
       !===========
          !---WATCH Forcing Data methodology applied to ERA-Interim reanalysis data
@@ -423,57 +424,33 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//'-'//trim(monthstr)//'.nc'
-      CASE ('JRA3Q')
+      case ('JRA55')
       !DESCRIPTION
       !===========
-         !---Japanese Reanalysis for Three Quarters of a Century
+         !---the Japanese 55-year Reanalysis
 
       !data source:
       !-------------------
-         !---https://rda.ucar.edu/datasets/ds640.0/
+         !---https://jra.kishou.go.jp/JRA-55/index_en.html
 
       !References:
       !-------------------
-         !---Kosaka Y., S. Kobayashi, Y. Harada, C. Kobayashi, H. Naoe, K. Yoshimoto, M. Harada, N. Goto, J. Chiba, K. Miyaoka, R. Sekiguchi,
-         !   M. Deushi, H. Kamahori, T. Nakaegawa; T. Y.Tanaka, T. Tokuhiro, Y. Sato, Y. Matsushita, and K. Onogi, 2024: 
-         !   The JRA-3Q reanalysis. J. Meteor. Soc. Japan, 102, https://doi.org/10.2151/jmsj.2024-004.
-
+         !---Kobayashi, S., Y. Ota, Y. Harada, A. Ebita, M. Moriya, H. Onoda, K. Onogi,
+         !   H. Kamahori, C. Kobayashi, H. Endo, K. Miyaoka, and K. Takahashi , 2015:
+         !   The JRA-55 Reanalysis: General specifications and basic characteristics.
+         !   J. Meteor. Soc. Japan, 93, 5-48, doi:10.2151/jmsj.2015-001.
+         !---Harada, Y., H. Kamahori, C. Kobayashi, H. Endo, S. Kobayashi, Y. Ota, H. Onoda,
+         !   K. Onogi, K. Miyaoka, and K. Takahashi, 2016: The JRA-55 Reanalysis:
+         !   Representation of atmospheric circulation and climate variability, J. Meteor. Soc. Japan,
+         !   94, 269-302, doi:10.2151/jmsj.2016-015.
 
       !REVISION HISTORY
       !----------------
-         !---2024.03.04   Zhongwang Wei @ SYSU: remove offset and scale_factor
-         metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'_'//trim(monthstr)//'.nc'
+         !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
 
-      CASE ('JRA55')
-         !DESCRIPTION
-         !===========
-            !---the Japanese 55-year Reanalysis
-   
-         !data source:
-         !-------------------
-            !---https://jra.kishou.go.jp/JRA-55/index_en.html
-   
-         !References:
-         !-------------------
-            !---Kobayashi, S., Y. Ota, Y. Harada, A. Ebita, M. Moriya, H. Onoda, K. Onogi,
-            !   H. Kamahori, C. Kobayashi, H. Endo, K. Miyaoka, and K. Takahashi , 2015:
-            !   The JRA-55 Reanalysis: General specifications and basic characteristics.
-            !   J. Meteor. Soc. Japan, 93, 5-48, doi:10.2151/jmsj.2015-001.
-            !---Harada, Y., H. Kamahori, C. Kobayashi, H. Endo, S. Kobayashi, Y. Ota, H. Onoda,
-            !   K. Onogi, K. Miyaoka, and K. Takahashi, 2016: The JRA-55 Reanalysis:
-            !   Representation of atmospheric circulation and climate variability, J. Meteor. Soc. Japan,
-            !   94, 269-302, doi:10.2151/jmsj.2016-015.
-   
-         !REVISION HISTORY
-         !----------------
-            !---2021.11.01   Zhongwang Wei @ SYSU: zip file to reduce the size of the data; remove offset and scale_factor
-   
-   
 
          metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'.nc'
-
-
-      CASE ('GDAS')
+      case ('GDAS')
       !DESCRIPTION
       !===========
          !--- Forcing Data From Global Data Assimilation System
@@ -497,7 +474,7 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: merge the data into monthly file; zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//trim(monthstr)//'.nc4'
-      CASE ('CLDAS')
+      case ('CLDAS')
 
       !DESCRIPTION
       !===========
@@ -519,7 +496,7 @@ CONTAINS
          !---2021.11.01   Zhongwang Wei @ SYSU: gap filling for the missing data; zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//'-'//trim(yearstr)//trim(monthstr)//'.nc'
-      CASE ('CMFD')
+      case ('CMFD')
       !DESCRIPTION
       !===========
          !--- The China Meteorological Forcing Dataset
@@ -539,7 +516,7 @@ CONTAINS
          !---
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//trim(monthstr)//'.nc4'
-      CASE ('CMIP6')
+      case ('CMIP6')
       !DESCRIPTION
       !===========
          !---the Climate Model Intercomparison Project Phase 6 (CMIP6) forcing data sets
@@ -559,31 +536,7 @@ CONTAINS
 
 
          metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'.nc'
-
-      CASE ('CRA40')
-         !DESCRIPTION
-         !===========
-            !---CMA’s first-generation global atmospheric reanalysis (RA) covering 1979–2018 (CRA-40)
-   
-         !data source:
-         !-------------------
-            !---https://data.cma.cn/en
-   
-         !References:
-         !-------------------
-            !---Liu, Z., Jiang, L., Shi, C. et al. CRA-40/Atmosphere—The First-Generation Chinese Atmospheric Reanalysis (1979–2018): 
-            !   System Description and Performance Evaluation. J Meteorol Res 37, 1–19 (2023). https://doi.org/10.1007/s13351-023-2086-x
-
-
-   
-            !REVISION HISTORY
-         !----------------
-            !---2024.04.10   Zhongwang Wei @ SYSU: regroup the data into annual file;
-            !   zip file to reduce the size of the data; remove offset and scale_factor
-   
-   
-            metfilename = '/'//trim(fprefix(var_i))//'_'//trim(yearstr)//'.nc'
-      CASE ('TPMFD')
+      case ('TPMFD')
       !DESCRIPTION
       !===========
          !---A high-resolution near-surface meteorological forcing dataset for the Third Pole region
@@ -602,261 +555,252 @@ CONTAINS
 
       !REVISION HISTORY
       !----------------
-         !---2023.11.01   Zhongwang Wei @ SYSU: regroup the data into monthly file;
+         !---2021.11.01   Zhongwang Wei @ SYSU: regroup the data into monthly file;
          !   zip file to reduce the size of the data; remove offset and scale_factor
 
          metfilename = '/'//trim(fprefix(var_i))//trim(yearstr)//trim(monthstr)//'.nc'
-      CASE ('POINT')
+      case ('POINT')
          metfilename = '/'//trim(fprefix(1))
+      end select
+   if (DEF_USE_CBL_HEIGHT) then
+      select case (var_i)
+      case (9)
+         metfilename = '/'//trim(fprefix(9))//'_'//trim(yearstr)//'_'//trim(monthstr)//'_boundary_layer_height.nc4'
       END select
-      IF (DEF_USE_CBL_HEIGHT) THEN
-         select CASE (var_i)
-         CASE (9)
-            metfilename = '/'//trim(fprefix(9))//'_'//trim(yearstr)//'_'//trim(monthstr)//'_boundary_layer_height.nc4'
-         END select
-      ENDIF
+   endif
    END FUNCTION metfilename
 
  ! preprocess for forcing data [not applicable yet for PRINCETON]
  ! ------------------------------------------------------------
    SUBROUTINE metpreprocess(grid, forcn)
 
-   USE MOD_Const_Physical
-   USE MOD_Namelist
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE MOD_Qsadv
-   IMPLICIT NONE
-   type(grid_type), intent(in) :: grid
-   type(block_data_real8_2d), intent(inout) :: forcn(:)
+      use MOD_Const_Physical
+      use MOD_Namelist
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      USE MOD_Qsadv
+      implicit none
+      type(grid_type), intent(in) :: grid
+      type(block_data_real8_2d), intent(inout) :: forcn(:)
 
-   integer  :: iblkme, ib, jb, i, j
-   real(r8) :: es, esdT, qsat_tmp, dqsat_tmpdT, e, ea
+      integer  :: iblkme, ib, jb, i, j
+      real(r8) :: es, esdT, qsat_tmp, dqsat_tmpdT, e, ea
 
       !----------------------------------------------------------------------------
       ! use polynomials to calculate saturation vapor pressure and derivative with
       ! respect to temperature: over water when t > 0 c and over ice when t <= 0 c
       ! required to convert relative humidity to specific humidity
       !----------------------------------------------------------------------------
-      IF (trim(DEF_forcing%dataset) == 'POINT') THEN
+      if (trim(DEF_forcing%dataset) == 'POINT') then
 #ifdef SinglePoint
-         CALL qsadv(forcn(1)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1), &
+         call qsadv(forcn(1)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1), &
                     forcn(3)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1), &
                     es,esdT,qsat_tmp,dqsat_tmpdT)
-         IF (qsat_tmp < forcn(2)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1)) THEN
+         if (qsat_tmp < forcn(2)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1)) THEN
             forcn(2)%blk(gblock%xblkme(1),gblock%yblkme(1))%val(1,1) = qsat_tmp
          ENDIF
 #endif
-      ELSE
+      else
          DO iblkme = 1, gblock%nblkme
             ib = gblock%xblkme(iblkme)
             jb = gblock%yblkme(iblkme)
 
-            DO j = 1, grid%ycnt(jb)
-               DO i = 1, grid%xcnt(ib)
+            do j = 1, grid%ycnt(jb)
+               do i = 1, grid%xcnt(ib)
 
-                  select CASE (trim(DEF_forcing%dataset))
+                  select case (trim(DEF_forcing%dataset))
 
-                  CASE ('PRINCETON')
+                  case ('PRINCETON')
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('GSWP2')
+                  case ('GSWP2')
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('GSWP3')
-                     IF (forcn(1)%blk(ib,jb)%val(i,j)<212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
-                     IF (forcn(4)%blk(ib,jb)%val(i,j)<0.0) forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                  case ('GSWP3')
+                     if (forcn(1)%blk(ib,jb)%val(i,j)<212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
+                     if (forcn(4)%blk(ib,jb)%val(i,j)<0.0) forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('QIAN')
+                  case ('QIAN')
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
                      e  = forcn(3)%blk(ib,jb)%val(i,j) * forcn(2)%blk(ib,jb)%val(i,j) &
                         / (0.622_R8 + 0.378_R8 * forcn(2)%blk(ib,jb)%val(i,j))
                      ea = 0.70_R8 + 5.95e-05_R8 * 0.01_R8 * e * exp(1500.0_R8/forcn(1)%blk(ib,jb)%val(i,j))
                      forcn(8)%blk(ib,jb)%val(i,j) = ea * stefnc * forcn(1)%blk(ib,jb)%val(i,j)**4
 
-                  CASE ('CRUNCEPV4')
+                  case ('CRUNCEPV4')
 
-                     IF (forcn(1)%blk(ib,jb)%val(i,j) < 212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     IF (forcn(7)%blk(ib,jb)%val(i,j) < 0.0)   forcn(7)%blk(ib,jb)%val(i,j) = 0.0
+                     if (forcn(1)%blk(ib,jb)%val(i,j) < 212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     if (forcn(7)%blk(ib,jb)%val(i,j) < 0.0)   forcn(7)%blk(ib,jb)%val(i,j) = 0.0
                      ! 12th grade of Typhoon 32.7-36.9 m/s
-                     IF (abs(forcn(5)%blk(ib,jb)%val(i,j)) > 40.0) forcn(5)%blk(ib,jb)%val(i,j) = &
+                     if (abs(forcn(5)%blk(ib,jb)%val(i,j)) > 40.0) forcn(5)%blk(ib,jb)%val(i,j) = &
                         40.0*forcn(5)%blk(ib,jb)%val(i,j)/abs(forcn(5)%blk(ib,jb)%val(i,j))
-                     IF (abs(forcn(6)%blk(ib,jb)%val(i,j)) > 40.0) forcn(6)%blk(ib,jb)%val(i,j) = &
+                     if (abs(forcn(6)%blk(ib,jb)%val(i,j)) > 40.0) forcn(6)%blk(ib,jb)%val(i,j) = &
                         40.0*forcn(6)%blk(ib,jb)%val(i,j)/abs(forcn(6)%blk(ib,jb)%val(i,j))
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('CRUNCEPV7')
+                  case ('CRUNCEPV7')
 
-                     IF (forcn(1)%blk(ib,jb)%val(i,j) < 212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     IF (forcn(7)%blk(ib,jb)%val(i,j) < 0.0)   forcn(7)%blk(ib,jb)%val(i,j) = 0.0
+                     if (forcn(1)%blk(ib,jb)%val(i,j) < 212.0) forcn(1)%blk(ib,jb)%val(i,j) = 212.0
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     if (forcn(7)%blk(ib,jb)%val(i,j) < 0.0)   forcn(7)%blk(ib,jb)%val(i,j) = 0.0
                      ! 12th grade of Typhoon 32.7-36.9 m/s
-                     ! NOTE by Wenzong: This is a problem when running a GNU-compiled PROGRAM, because there is
+                     ! NOTE by Wenzong: This is a problem when running a GNU-compiled program, because there is
                      ! no data of forcn(5), temporarily comment the code below
-                     ! IF (abs(forcn(5)%blk(ib,jb)%val(i,j)) > 40.0) forcn(5)%blk(ib,jb)%val(i,j) = &
+                     ! if (abs(forcn(5)%blk(ib,jb)%val(i,j)) > 40.0) forcn(5)%blk(ib,jb)%val(i,j) = &
                      !    40.0*forcn(5)%blk(ib,jb)%val(i,j)/abs(forcn(5)%blk(ib,jb)%val(i,j))
-                     IF (abs(forcn(6)%blk(ib,jb)%val(i,j)) > 40.0) forcn(6)%blk(ib,jb)%val(i,j) = &
+                     if (abs(forcn(6)%blk(ib,jb)%val(i,j)) > 40.0) forcn(6)%blk(ib,jb)%val(i,j) = &
                         40.0*forcn(6)%blk(ib,jb)%val(i,j)/abs(forcn(6)%blk(ib,jb)%val(i,j))
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('ERA5LAND')
+                  case ('ERA5LAND')
 
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j) * 1000./3600.
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('ERA5')
+                  case ('ERA5')
 
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     endif
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
 
-                  CASE ('MSWX')
+                  case ('MSWX')
 
                      forcn(1)%blk(ib,jb)%val(i,j)=forcn(1)%blk(ib,jb)%val(i,j)+273.15
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/10800.
-                     IF (forcn(4)%blk(ib,jb)%val(i,j)>1000.0) forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     if (forcn(4)%blk(ib,jb)%val(i,j)>1000.0) forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
-                     IF (forcn(2)%blk(ib,jb)%val(i,j)<0.5E-05) forcn(2)%blk(ib,jb)%val(i,j) = 0.5E-05
+                     endif
+                     if (forcn(2)%blk(ib,jb)%val(i,j)<0.5E-05) forcn(2)%blk(ib,jb)%val(i,j) = 0.5E-05
 
-                  CASE ('WFDE5')
+                  case ('WFDE5')
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('WFDEI')
+                  case ('WFDEI')
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('CLDAS') ! CLDAS forcing
+                  case ('CLDAS') ! CLDAS forcing
 
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/3600.
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('CMFD') ! CMFD forcing
+                  case ('CMFD') ! CMFD forcing
 
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/3600.
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('CRUJRA') ! CRUJRA forcing
+                  case ('CRUJRA') ! CRUJRA forcing
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/21600.
                      forcn(7)%blk(ib,jb)%val(i,j)=forcn(7)%blk(ib,jb)%val(i,j)/21600.
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('GDAS') ! GDAS forcing
+                  case ('GDAS') ! GDAS forcing
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('JRA55') ! JRA55 forcing
+                  case ('JRA55') ! JRA55 forcing
 
-                     forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/86400.0 !mm/s
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/86400.
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('JRA3Q') ! JRA3Q forcing
-
-                     forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
-                        es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
-                        forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
-
-                  CASE ('TPMFD') ! TPMFD forcing
+                  case ('TPMFD') ! TPMFD forcing
 
                      forcn(4)%blk(ib,jb)%val(i,j)=forcn(4)%blk(ib,jb)%val(i,j)/3600.! convert to mm/s
                      forcn(3)%blk(ib,jb)%val(i,j)=forcn(3)%blk(ib,jb)%val(i,j)*100. ! convert to pa
 
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
+                     endif
 
-                  CASE ('CMIP6') ! CMIP6 forcing
+                  case ('CMIP6') ! CMIP6 forcing
 
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                     CALL qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                     call qsadv (forcn(1)%blk(ib,jb)%val(i,j), forcn(3)%blk(ib,jb)%val(i,j), &
                         es,esdT,qsat_tmp,dqsat_tmpdT)
-                     IF (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) THEN
+                     if (qsat_tmp < forcn(2)%blk(ib,jb)%val(i,j)) then
                         forcn(2)%blk(ib,jb)%val(i,j) = qsat_tmp
-                     ENDIF
-                     IF (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
-                  END select
+                     endif
+                     if (forcn(4)%blk(ib,jb)%val(i,j) < 0.0)   forcn(4)%blk(ib,jb)%val(i,j) = 0.0
+                  end select
 
-               END DO
-            END DO
-         END DO
-      END IF
+               end do
+            end do
+         end do
+      end if
 
    END SUBROUTINE metpreprocess
 

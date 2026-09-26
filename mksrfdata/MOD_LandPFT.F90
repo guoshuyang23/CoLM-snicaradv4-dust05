@@ -4,24 +4,24 @@
 
 MODULE MOD_LandPFT
 
-!------------------------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    Build pixelset "landpft" (Plant Function Type).
-!
-!    In CoLM, the global/regional area is divided into a hierarchical structure:
-!    1. If GRIDBASED or UNSTRUCTURED is defined, it is
-!       ELEMENT >>> PATCH
-!    2. If CATCHMENT is defined, it is
-!       ELEMENT >>> HRU >>> PATCH
-!    If Plant Function Type classification is used, PATCH is further divided into PFT.
-!    If Plant Community classification is used,     PATCH is further divided into PC.
-!
-!    "landpft" refers to pixelset PFT.
-!
-! Created by Shupeng Zhang, May 2023
-!    porting codes from Hua Yuan's OpenMP version to MPI parallel version.
-!------------------------------------------------------------------------------------
+   !------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    Build pixelset "landpft" (Plant Function Type).
+   !
+   !    In CoLM, the global/regional area is divided into a hierarchical structure:
+   !    1. If GRIDBASED or UNSTRUCTURED is defined, it is
+   !       ELEMENT >>> PATCH
+   !    2. If CATCHMENT is defined, it is
+   !       ELEMENT >>> HRU >>> PATCH
+   !    If Plant Function Type classification is used, PATCH is further divided into PFT.
+   !    If Plant Community classification is used,     PATCH is further divided into PC.
+   !
+   !    "landpft" refers to pixelset PFT.
+   !
+   ! Created by Shupeng Zhang, May 2023
+   !    porting codes from Hua Yuan's OpenMP version to MPI parallel version.
+   !------------------------------------------------------------------------------------
 
    USE MOD_Namelist
    USE MOD_Pixelset
@@ -30,12 +30,12 @@ MODULE MOD_LandPFT
    IMPLICIT NONE
 
    ! ---- Instance ----
-   integer :: numpft
-   type(pixelset_type) :: landpft
+   INTEGER :: numpft
+   TYPE(pixelset_type) :: landpft
 
-   integer , allocatable :: pft2patch   (:)  !patch index of a PFT
-   integer , allocatable :: patch_pft_s (:)  !start PFT index of a patch
-   integer , allocatable :: patch_pft_e (:)  !end PFT index of a patch
+   INTEGER , allocatable :: pft2patch   (:)  !patch index of a PFT
+   INTEGER , allocatable :: patch_pft_s (:)  !start PFT index of a patch
+   INTEGER , allocatable :: patch_pft_e (:)  !end PFT index of a patch
 
    ! ---- PUBLIC routines ----
    PUBLIC :: landpft_build
@@ -45,31 +45,31 @@ CONTAINS
    ! -------------------------------
    SUBROUTINE landpft_build (lc_year)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Grid
-   USE MOD_DataType
-   USE MOD_Namelist
-   USE MOD_5x5DataReadin
-   USE MOD_LandPatch
-   USE MOD_AggregationRequestData
-   USE MOD_Const_LC
+      USE MOD_Precision
+      USE MOD_SPMD_Task
+      USE MOD_Grid
+      USE MOD_DataType
+      USE MOD_Namelist
+      USE MOD_5x5DataReadin
+      USE MOD_LandPatch
+      USE MOD_AggregationRequestData
+      USE MOD_Const_LC
 #ifdef CROP
-   USE MOD_LandCrop
+      USE MOD_LandCrop
 #endif
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   integer, intent(in) :: lc_year
-   ! Local Variables
-   character(len=256) :: dir_5x5, suffix, cyear
-   type (block_data_real8_3d) :: pctpft
-   real(r8), allocatable :: pctpft_patch(:,:), pctpft_one(:,:)
-   real(r8), allocatable :: area_one(:)
-   integer  :: ipatch, ipft, npatch, npft
-   real(r8) :: sumarea
-   logical, allocatable :: patchmask (:)
-   integer  :: npft_glb
+      INTEGER, intent(in) :: lc_year
+      ! Local Variables
+      CHARACTER(len=256) :: dir_5x5, suffix, cyear
+      TYPE (block_data_real8_3d) :: pctpft
+      REAL(r8), allocatable :: pctpft_patch(:,:), pctpft_one(:,:)
+      REAL(r8), allocatable :: area_one(:)
+      INTEGER  :: ipatch, ipft, npatch, npft
+      REAL(r8) :: sumarea
+      LOGICAL, allocatable :: patchmask (:)
+      INTEGER  :: npft_glb
 
       IF (p_is_master) THEN
          write(*,'(A)') 'Making land plant function type tiles :'
@@ -108,9 +108,6 @@ CONTAINS
 
             allocate(pft2patch (numpft))
 
-            landpft%has_shared = .true.
-            allocate (landpft%pctshared (numpft))
-
 #ifndef CROP
             IF (patchtypes(landpatch%settyp(1)) == 0) THEN
 #else
@@ -121,8 +118,6 @@ CONTAINS
                pft2patch  (:) = 1
                patch_pft_s(:) = 1
                patch_pft_e(:) = numpft
-
-               landpft%pctshared = pack(SITE_pctpfts, SITE_pctpfts > 0.)
 #ifdef CROP
             ELSEIF (landpatch%settyp(1) == CROPLAND) THEN
                DO ipft = 1, numpft
@@ -131,8 +126,6 @@ CONTAINS
                   patch_pft_s (ipft) = ipft
                   patch_pft_e (ipft) = ipft
                ENDDO
-               
-               landpft%pctshared = landpatch%pctshared 
 #endif
             ENDIF
          ELSE
@@ -151,12 +144,10 @@ CONTAINS
 #ifdef USEMPI
       CALL mpi_barrier (p_comm_glb, p_err)
 #endif
-   
-      landpft%has_shared = .true.
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
-         CALL allocate_block_data (gpatch, pctpft, N_PFT_modis, lb1 = 0)
+         call allocate_block_data (gpatch, pctpft, N_PFT_modis, lb1 = 0)
          CALL flush_block_data (pctpft, 1.0)
 
          dir_5x5 = trim(DEF_dir_rawdata) // '/plant_15s'
@@ -168,10 +159,10 @@ CONTAINS
 #ifdef USEMPI
          CALL aggregation_data_daemon (gpatch, data_r8_3d_in1 = pctpft, n1_r8_3d_in1 = N_PFT_modis)
 #endif
-      ENDIF
+      end if
 
 
-      IF (p_is_worker) THEN
+      if (p_is_worker) then
 
          IF (numpatch > 0) THEN
             allocate (pctpft_patch (0:N_PFT-1,numpatch))
@@ -182,6 +173,7 @@ CONTAINS
          ENDIF
 
          DO ipatch = 1, numpatch
+            !IF (landpatch%settyp(ipatch) == 1) THEN
 #ifndef CROP
             IF (patchtypes(landpatch%settyp(ipatch)) == 0) THEN
 #else
@@ -231,15 +223,13 @@ CONTAINS
             allocate (landpft%ipxend (numpft))
             allocate (landpft%ielm   (numpft))
 
-            allocate (landpft%pctshared (numpft))
-            landpft%pctshared(:) = 1.
-
             npft = 0
             npatch = 0
             DO ipatch = 1, numpatch
                IF (patchmask(ipatch)) THEN
                   npatch = npatch + 1
 
+                  !IF (landpatch%settyp(ipatch) == 1) THEN
 #ifndef CROP
                   IF (patchtypes(landpatch%settyp(ipatch)) == 0) THEN
 #else
@@ -258,8 +248,6 @@ CONTAINS
                            landpft%ipxend(npft) = landpatch%ipxend(ipatch)
                            landpft%settyp(npft) = ipft
 
-                           landpft%pctshared(npft) = pctpft_patch(ipft,ipatch)
-
                            pft2patch(npft) = npatch
                         ENDIF
                      ENDDO
@@ -274,8 +262,6 @@ CONTAINS
                      landpft%ipxstt(npft) = landpatch%ipxstt(ipatch)
                      landpft%ipxend(npft) = landpatch%ipxend(ipatch)
                      landpft%settyp(npft) = cropclass(ipatch) + N_PFT - 1
-                           
-                     landpft%pctshared(npft) = landpatch%pctshared(ipatch)
 
                      pft2patch(npft) = npatch
 #endif
@@ -323,16 +309,16 @@ CONTAINS
    ! ----------------------
    SUBROUTINE map_patch_to_pft
 
-   USE MOD_SPMD_Task
-   USE MOD_LandPatch
-   USE MOD_Const_LC
-   IMPLICIT NONE
+      USE MOD_SPMD_Task
+      USE MOD_LandPatch
+      USE MOD_Const_LC
+      IMPLICIT NONE
 
-   integer :: ipatch, ipft
+      INTEGER :: ipatch, ipft
 
       IF (p_is_worker) THEN
 
-         IF ((numpatch <= 0) .or. (numpft <= 0)) RETURN
+         IF ((numpatch <= 0) .or. (numpft <= 0)) return
 
          IF (allocated(patch_pft_s)) deallocate(patch_pft_s)
          IF (allocated(patch_pft_e)) deallocate(patch_pft_e)
@@ -344,6 +330,7 @@ CONTAINS
 
          ipft = 1
          DO ipatch = 1, numpatch
+            !IF (landpatch%settyp(ipatch) == 1) THEN
 #ifndef CROP
             IF (patchtypes(landpatch%settyp(ipatch)) == 0) THEN
 #else
@@ -360,7 +347,7 @@ CONTAINS
                      patch_pft_e(ipatch) = ipft
                      ipft = ipft + 1
                   ELSE
-                     EXIT
+                     exit
                   ENDIF
                ENDDO
 #ifdef CROP

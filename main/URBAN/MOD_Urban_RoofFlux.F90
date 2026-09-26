@@ -2,39 +2,37 @@
 
 MODULE MOD_Urban_RoofFlux
 
-   USE MOD_Precision
-   IMPLICIT NONE
-   SAVE
+  USE MOD_Precision
+  IMPLICIT NONE
+  SAVE
 
-   PUBLIC :: UrbanRoofFlux
+  PUBLIC :: UrbanRoofFlux
 
 CONTAINS
 
 
-   SUBROUTINE UrbanRoofFlux (hu, ht, hq, us, vs, tm, qm, rhoair, psrf, &
-                             ur, thm, th, thv, zsno, fsno_roof, hroof, htvp_roof, &
-                             lbr, wliq_roofsno, wice_roofsno, troof, qroof, dqroofdT, &
-                             croofs, croofl, croof, fsenroof, fevproof, &
-                             z0m, z0hg, zol, ustar, qstar, tstar, fm, fh, fq)
+ SUBROUTINE UrbanRoofFlux (hu, ht, hq, us, vs, tm, qm, rhoair, psrf, &
+                           ur, thm, th, thv, zsno, fsno_roof, hroof, htvp_roof, &
+                           lbr, wliq_roofsno, wice_roofsno, troof, qroof, dqroofdT, &
+                           croofs, croofl, croof, fsenroof, fevproof, &
+                           z0m, z0hg, zol, ustar, qstar, tstar, fm, fh, fq)
 
-!-----------------------------------------------------------------------
-! !DESCRIPTION:
-!  This is the main subroutine to execute the calculation
-!  of roof fluxes - not used now.
+!=======================================================================
+! this is the main subroutine to execute the calculation
+! of bare ground fluxes
 !
-!  Created by Hua Yuan, 11/2022
-!-----------------------------------------------------------------------
+!=======================================================================
 
-   USE MOD_Precision
-   USE MOD_Const_Physical, only: cpair,vonkar,grav
-   USE MOD_FrictionVelocity
-   IMPLICIT NONE
+  USE MOD_Precision
+  USE MOD_Const_Physical, only: cpair,vonkar,grav
+  USE MOD_FrictionVelocity
+  IMPLICIT NONE
 
 !----------------------- Dummy argument --------------------------------
-   integer, intent(in) :: &
+  INTEGER, intent(in) :: &
         lbr        ! lower bound of array
 
-   real(r8), intent(in) :: &
+  REAL(r8), intent(in) :: &
         ! atmospherical variables and observational height
         hu,       &! observational height of wind [m]
         ht,       &! observational height of temperature [m]
@@ -63,16 +61,16 @@ CONTAINS
         dqroofdT, &! d(qroof)/dT
         htvp_roof  ! latent heat of vapor of water (or sublimation) [j/kg]
 
-   real(r8), intent(out) :: &
+  REAL(r8), intent(out) :: &
         croofs,   &! deriv of roof sensible heat flux wrt soil temp [w/m**2/k]
         croofl,   &! deriv of roof latent heat flux wrt soil temp [w/m**2/k]
         croof      ! deriv of roof total heat flux wrt soil temp [w/m**2/k]
 
-   real(r8), intent(out) :: &
+  REAL(r8), intent(out) :: &
         fsenroof, &! sensible heat flux from roof [W/m2]
         fevproof   ! evaperation heat flux from roof [W/m2]
 
-   real(r8), intent(out) :: &
+  REAL(r8), intent(out) :: &
         z0m,      &! effective roughness [m]
         z0hg,     &! roughness length over ground, sensible heat [m]
         zol,      &! dimensionless height (z/L) used in Monin-Obukhov theory
@@ -84,11 +82,11 @@ CONTAINS
         fq         ! integral of profile function for moisture
 
 !------------------------ LOCAL VARIABLES ------------------------------
-   integer niters,&! maximum number of iterations for surface temperature
+  INTEGER niters, &! maximum number of iterations for surface temperature
         iter,     &! iteration index
         nmozsgn    ! number of times moz changes sign
 
-   real(r8) :: &
+  REAL(r8) ::     &
         beta,     &! coefficient of conective velocity [-]
         displax,  &! zero-displacement height [m]
         tg,       &! ground surface temperature [K]
@@ -118,7 +116,7 @@ CONTAINS
         z0mg,     &! roughness length over ground, momentum [m]
         z0qg       ! roughness length over ground, latent heat [m]
 
-   real(r8) fwet_roof
+  REAL(r8) fwet_roof
 
 !----------------------- Dummy argument --------------------------------
 ! initial roughness length
@@ -202,7 +200,7 @@ CONTAINS
          ENDIF
 
          IF (obuold*obu < 0.) nmozsgn = nmozsgn+1
-         IF (nmozsgn >= 4) EXIT
+         IF (nmozsgn >= 4) exit
 
          obuold = obu
 
@@ -230,6 +228,6 @@ CONTAINS
       fsenroof  = -raih*dth
       fevproof  = -raiw*dqh*fwet_roof
 
-   END SUBROUTINE UrbanRoofFlux
+ END SUBROUTINE UrbanRoofFlux
 
 END MODULE MOD_Urban_RoofFlux

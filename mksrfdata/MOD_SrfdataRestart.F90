@@ -1,15 +1,17 @@
 #include <define.h>
 
 MODULE MOD_SrfdataRestart
-!------------------------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    This module includes subroutines to read/write data of mesh and pixelsets.
-! 
-! Created by Shupeng Zhang, May 2023
-!------------------------------------------------------------------------------------
+   !------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    This module includes subroutines to read/write data of mesh and pixelsets.
+   ! 
+   ! Created by Shupeng Zhang, May 2023
+   !------------------------------------------------------------------------------------
 
    IMPLICIT NONE
+
+   INTEGER, parameter, PRIVATE :: rcompress = 1
 
    ! ----- subroutines -----
    PUBLIC :: mesh_save_to_file
@@ -23,26 +25,26 @@ CONTAINS
    ! -----------------------
    SUBROUTINE mesh_save_to_file (dir_landdata, lc_year)
 
-   USE MOD_SPMD_Task
-   USE MOD_NetCDFSerial
-   USE MOD_Mesh
-   USE MOD_Block
-   USE MOD_Utils
-   IMPLICIT NONE
+      USE MOD_SPMD_Task
+      USE MOD_NetCDFSerial
+      USE MOD_Mesh
+      USE MOD_Block
+      USE MOD_Utils
+      IMPLICIT NONE
 
-   character(len=*), intent(in) :: dir_landdata
-   integer         , intent(in) :: lc_year
+      CHARACTER(len=*), intent(in) :: dir_landdata
+      INTEGER         , intent(in) :: lc_year
 
-   ! Local variables
-   character(len=256) :: filename, fileblock, cyear
-   integer :: ie, je, nelm, totlen, tothis, iblk, jblk, iworker, i
-   integer,   allocatable :: nelm_worker(:), ndsp_worker(:)
-   integer*8, allocatable :: elmindx(:)
-   integer,   allocatable :: npxlall(:)
-   integer,   allocatable :: elmpixels(:,:)
-   real(r8),  allocatable :: lon(:), lat(:)
-   
-   integer :: nsend, nrecv, ndone, ndsp
+      ! Local variables
+      CHARACTER(len=256) :: filename, fileblock, cyear
+      INTEGER :: ie, je, nelm, totlen, tothis, iblk, jblk, iworker, i
+      INTEGER,   allocatable :: nelm_worker(:), ndsp_worker(:)
+      INTEGER*8, allocatable :: elmindx(:)
+      INTEGER,   allocatable :: npxlall(:)
+      INTEGER,   allocatable :: elmpixels(:,:)
+      REAL(r8),  allocatable :: lon(:), lat(:)
+      
+      INTEGER :: nsend, nrecv, ndone, ndsp
 
       ! add parameter input for time year
       write(cyear,'(i4.4)') lc_year
@@ -247,22 +249,22 @@ CONTAINS
    !------------------------------------
    SUBROUTINE mesh_load_from_file (dir_landdata, lc_year)
 
-   USE MOD_SPMD_Task
-   USE MOD_Namelist
-   USE MOD_Block
-   USE MOD_NetCDFSerial
-   USE MOD_Mesh
-   IMPLICIT NONE
+      USE MOD_SPMD_Task
+      USE MOD_Namelist
+      USE MOD_Block
+      USE MOD_NetCDFSerial
+      USE MOD_Mesh
+      IMPLICIT NONE
 
-   integer         , intent(in) :: lc_year
-   character(len=*), intent(in) :: dir_landdata
+      INTEGER         , intent(in) :: lc_year
+      CHARACTER(len=*), intent(in) :: dir_landdata
 
-   ! Local variables
-   character(len=256) :: filename, fileblock, cyear
-   integer :: iblkme, iblk, jblk, ie, nelm, ndsp, pdsp
-   integer*8, allocatable :: elmindx(:)
-   integer,   allocatable :: datasize(:)
-   integer,   allocatable :: npxl(:), pixels(:,:), pixels2d(:,:,:)
+      ! Local variables
+      CHARACTER(len=256) :: filename, fileblock, cyear
+      INTEGER :: iblkme, iblk, jblk, ie, nelm, ndsp, pdsp
+      INTEGER*8, allocatable :: elmindx(:)
+      INTEGER,   allocatable :: datasize(:)
+      INTEGER,   allocatable :: npxl(:), pixels(:,:), pixels2d(:,:,:)
 
 #ifdef USEMPI
       CALL mpi_barrier (p_comm_glb, p_err)
@@ -356,20 +358,19 @@ CONTAINS
    !------------------------------------------------
    SUBROUTINE pixelset_save_to_file (dir_landdata, psetname, pixelset, lc_year)
 
-   USE MOD_Namelist
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_NetCDFVector
-   USE MOD_Pixelset
-   IMPLICIT NONE
+      USE MOD_SPMD_Task
+      USE MOD_Block
+      USE MOD_NetCDFVector
+      USE MOD_Pixelset
+      IMPLICIT NONE
 
-   character(len=*),    intent(in) :: dir_landdata
-   character(len=*),    intent(in) :: psetname
-   type(pixelset_type), intent(in) :: pixelset
-   integer         ,    intent(in) :: lc_year
+      CHARACTER(len=*),    intent(in) :: dir_landdata
+      CHARACTER(len=*),    intent(in) :: psetname
+      TYPE(pixelset_type), intent(in) :: pixelset
+      INTEGER         ,    intent(in) :: lc_year
 
-   ! Local variables
-   character(len=256)   :: filename, cyear
+      ! Local variables
+      CHARACTER(len=256)   :: filename, cyear
 
       write(cyear,'(i4.4)') lc_year
 #ifdef USEMPI
@@ -388,14 +389,10 @@ CONTAINS
       CALL ncio_create_file_vector (filename, pixelset)
       CALL ncio_define_dimension_vector (filename, pixelset, trim(psetname))
 
-      CALL ncio_write_vector (filename, 'eindex', trim(psetname), pixelset, pixelset%eindex, DEF_Srfdata_CompressLevel)
-      CALL ncio_write_vector (filename, 'ipxstt', trim(psetname), pixelset, pixelset%ipxstt, DEF_Srfdata_CompressLevel)
-      CALL ncio_write_vector (filename, 'ipxend', trim(psetname), pixelset, pixelset%ipxend, DEF_Srfdata_CompressLevel)
-      CALL ncio_write_vector (filename, 'settyp', trim(psetname), pixelset, pixelset%settyp, DEF_Srfdata_CompressLevel)
-
-      IF (pixelset%has_shared) THEN
-         CALL ncio_write_vector (filename, 'pctshared', trim(psetname), pixelset, pixelset%pctshared, DEF_Srfdata_CompressLevel)
-      ENDIF
+      CALL ncio_write_vector (filename, 'eindex', trim(psetname), pixelset, pixelset%eindex, rcompress)
+      CALL ncio_write_vector (filename, 'ipxstt', trim(psetname), pixelset, pixelset%ipxstt, rcompress)
+      CALL ncio_write_vector (filename, 'ipxend', trim(psetname), pixelset, pixelset%ipxend, rcompress)
+      CALL ncio_write_vector (filename, 'settyp', trim(psetname), pixelset, pixelset%settyp, rcompress)
 
 #ifdef USEMPI
       CALL mpi_barrier (p_comm_glb, p_err)
@@ -409,28 +406,28 @@ CONTAINS
    !---------------------------
    SUBROUTINE pixelset_load_from_file (dir_landdata, psetname, pixelset, numset, lc_year)
 
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_NetCDFSerial
-   USE MOD_NetCDFVector
-   USE MOD_Mesh
-   USE MOD_Pixelset
-   IMPLICIT NONE
+      USE MOD_SPMD_Task
+      USE MOD_Block
+      USE MOD_NetCDFSerial
+      USE MOD_NetCDFVector
+      USE MOD_Mesh
+      USE MOD_Pixelset
+      IMPLICIT NONE
 
-   integer         ,    intent(in) :: lc_year
-   character(len=*),    intent(in) :: dir_landdata
-   character(len=*),    intent(in) :: psetname
-   type(pixelset_type), intent(inout) :: pixelset
-   integer, intent(out) :: numset
+      INTEGER         ,    intent(in) :: lc_year
+      CHARACTER(len=*),    intent(in) :: dir_landdata
+      CHARACTER(len=*),    intent(in) :: psetname
+      TYPE(pixelset_type), intent(inout) :: pixelset
+      INTEGER, intent(out) :: numset
 
-   ! Local variables
-   character(len=256) :: filename, fileblock, blockname, cyear
-   integer :: iset, nset, ndsp, iblkme, iblk, jblk, ie, je, nave, nres, left, iproc
-   integer :: nsend, nrecv
-   integer*8, allocatable :: rbuff(:), sbuff(:)
-   integer,   allocatable :: iworker(:)
-   logical,   allocatable :: msk(:)
-   logical :: fexists, fexists_any
+      ! Local variables
+      CHARACTER(len=256) :: filename, fileblock, cyear
+      INTEGER :: iset, nset, ndsp, iblkme, iblk, jblk, ie, je, nave, nres, left, iproc
+      INTEGER :: nsend, nrecv
+      INTEGER*8, allocatable :: rbuff(:), sbuff(:)
+      INTEGER,   allocatable :: iworker(:)
+      LOGICAL,   allocatable :: msk(:)
+      LOGICAL :: fexists, fexists_any
 
       write(cyear,'(i4.4)') lc_year
 #ifdef USEMPI
@@ -453,12 +450,6 @@ CONTAINS
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
 
-#if (defined VectorInOneFileS || defined VectorInOneFileP)
-            CALL get_blockname (iblk, jblk, blockname)
-            CALL ncio_inquire_length_grp (filename, 'eindex', &
-               trim(psetname)//'_'//trim(blockname), nset)
-            pixelset%nset = pixelset%nset + nset
-#else
             CALL get_filename_block (filename, iblk, jblk, fileblock)
 
             inquire (file=trim(fileblock), exist=fexists)
@@ -468,12 +459,8 @@ CONTAINS
             ENDIF
 
             fexists_any = fexists_any .or. fexists
-#endif
-         ENDDO
 
-#if (defined VectorInOneFileS || defined VectorInOneFileP)
-         fexists_any = pixelset%nset > 0
-#endif
+         ENDDO
 
 #ifdef USEMPI
          CALL mpi_allreduce (MPI_IN_PLACE, fexists_any, 1, MPI_LOGICAL, MPI_LOR, p_comm_io, p_err)
@@ -492,21 +479,6 @@ CONTAINS
                iblk = gblock%xblkme(iblkme)
                jblk = gblock%yblkme(iblkme)
 
-#if (defined VectorInOneFileS || defined VectorInOneFileP)
-               CALL get_blockname (iblk, jblk, blockname)
-               CALL ncio_inquire_length_grp (filename, 'eindex', &
-                  trim(psetname)//'_'//trim(blockname), nset)
-
-               IF (nset > 0) THEN
-
-                  CALL ncio_read_serial_grp_int64_1d (filename, 'eindex', &
-                     trim(psetname)//'_'//trim(blockname), rbuff)
-
-                  pixelset%eindex(ndsp+1:ndsp+nset) = rbuff
-
-                  ndsp = ndsp + nset
-               ENDIF
-#else
                CALL get_filename_block (filename, iblk, jblk, fileblock)
                inquire (file=trim(fileblock), exist=fexists)
                IF (fexists) THEN
@@ -518,7 +490,6 @@ CONTAINS
 
                   ndsp = ndsp + nset
                ENDIF
-#endif
 
             ENDDO
          ENDIF
@@ -609,32 +580,10 @@ CONTAINS
                pixelset%ielm(iset) = ie
             ENDDO
 
-         ELSE
-            write(*,*) 'Warning: 0 ',trim(psetname), ' on worker :', p_iam_glb
          ENDIF
       ENDIF
 
       numset = pixelset%nset
-      
-      pixelset%has_shared = .false.
-      IF (p_is_worker) THEN
-         DO iset = 1, pixelset%nset-1
-            IF ((pixelset%ielm(iset) == pixelset%ielm(iset+1)) &
-               .and. (pixelset%ipxstt(iset) == pixelset%ipxstt(iset+1))) THEN
-               pixelset%has_shared = .true.
-               exit
-            ENDIF
-         ENDDO
-      ENDIF
-
-#ifdef USEMPI
-      CALL mpi_allreduce (MPI_IN_PLACE, pixelset%has_shared, 1, MPI_LOGICAL, &
-         MPI_LOR, p_comm_glb, p_err)
-#endif
-
-      IF (pixelset%has_shared) THEN
-         CALL ncio_read_vector (filename, 'pctshared', pixelset, pixelset%pctshared)
-      ENDIF
 
 #ifdef CoLMDEBUG
       IF (p_is_io)  write(*,*) numset, trim(psetname), ' on group', p_iam_io

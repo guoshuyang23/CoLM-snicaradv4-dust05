@@ -55,11 +55,6 @@ MODULE MOD_Vars_Global
    integer, parameter :: nl_wall   = 10
    integer, parameter :: nvegwcs   = 4  ! number of vegetation water potential nodes
 
-   ! used for downscaling
-   integer, parameter :: num_type    = 4
-   integer, parameter :: num_zenith  = 51
-   integer, parameter :: num_azimuth = 36
-
    ! bgc variables
    integer, parameter :: ndecomp_pools        = 7
    integer, parameter :: ndecomp_transitions  = 10
@@ -120,9 +115,9 @@ CONTAINS
 
    SUBROUTINE Init_GlobalVars
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   integer :: nsl
+      integer :: nsl
 
       ! node depths of each soil layer
       DO nsl = 1, nl_soil
@@ -149,7 +144,7 @@ CONTAINS
          N_URB = 10
       ENDIF
 
-      !ndecomp_pools_vr = ndecomp_pools * nl_soil
+!     ndecomp_pools_vr = ndecomp_pools * nl_soil
 
    END SUBROUTINE Init_GlobalVars
 

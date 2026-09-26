@@ -1,39 +1,39 @@
 #include <define.h>
 
-PROGRAM post_vector2grid
+program post_vector2grid
 
-   USE MOD_Namelist
-   USE MOD_Vector2Grid
+   use MOD_Namelist
+   use MOD_Vector2Grid
    USE netcdf
    USE MOD_NetCDFSerial
 
-   IMPLICIT NONE
+   implicit none
 
    ! Local variables 
-   logical :: fexists
+   LOGICAL :: fexists
    character(len=256) :: meshfile, inputlist, input, output
-   integer :: ifile, ncid, nvars, ivar, timelen
-   integer, allocatable :: varids(:)
-   character(len=256), allocatable :: varnames(:)
-   character(len=256) :: svarname
-   logical :: onevar
+   INTEGER :: ifile, ncid, nvars, ivar, timelen
+   INTEGER, allocatable :: varids(:)
+   CHARACTER(len=256), allocatable :: varnames(:)
+   CHARACTER(len=256) :: svarname
+   LOGICAL :: onevar
 
-   integer :: iost
+   INTEGER :: iost
    
    IF (COMMAND_ARGUMENT_COUNT() == 0) THEN
       write(*,*)  'Usage    : PATH/post_vector2grid.x' 
       write(*,*)  ' <Arg 1> : meshfile'
       write(*,*)  ' <Arg 2> : vector_file_list'
       
-      STOP
+      stop
    ENDIF
 
-   CALL get_command_argument (1, meshfile )
-   CALL get_command_argument (2, inputlist)
+   call get_command_argument (1, meshfile )
+   call get_command_argument (2, inputlist)
 
    onevar = .false.
    IF (COMMAND_ARGUMENT_COUNT() > 2) THEN
-      CALL get_command_argument (3, svarname)
+      call get_command_argument (3, svarname)
       onevar = .true.
    ENDIF
 
@@ -41,7 +41,7 @@ PROGRAM post_vector2grid
    ifile = 0
    DO WHILE (.true.)
       read(18,*,iostat=iost) input
-      IF (iost /= 0) EXIT
+      IF (iost /= 0) exit
    
       inquire (file=trim(input), exist=fexists)
       IF (fexists) THEN
@@ -99,4 +99,4 @@ PROGRAM post_vector2grid
 
    IF (allocated(addr2d)) deallocate (addr2d)
 
-END PROGRAM post_vector2grid
+end program post_vector2grid

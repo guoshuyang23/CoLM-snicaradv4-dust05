@@ -2,70 +2,76 @@
 
 MODULE MOD_DBedrockReadin
 
+!-----------------------------------------------------------------------
    USE MOD_Precision
    IMPLICIT NONE
    SAVE
 
-   ! PUBLIC MEMBER FUNCTIONS:
+! PUBLIC MEMBER FUNCTIONS:
    PUBLIC :: dbedrock_readin
 
-CONTAINS
 
-   SUBROUTINE dbedrock_readin (dir_landdata)
+!-----------------------------------------------------------------------
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Namelist
-   USE MOD_UserDefFun
-   USE MOD_LandPatch
-   USE MOD_NetCDFVector
-   USE MOD_Vars_Global, only : nl_soil, dz_soi
-   USE MOD_Vars_TimeInvariants, only : dbedrock, ibedrock
+   CONTAINS
+
+!-----------------------------------------------------------------------
+
+
+   subroutine dbedrock_readin (dir_landdata)
+
+      use MOD_Precision
+      use MOD_SPMD_Task
+      USE mod_namelist
+      use MOD_LandPatch
+      use MOD_NetCDFVector
+      USE MOD_Vars_Global, only : nl_soil, dz_soi
+      use MOD_Vars_TimeInvariants, only : dbedrock, ibedrock
 #ifdef SinglePoint
-   USE MOD_SingleSrfdata
+      USE MOD_SingleSrfdata
 #endif
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   character(len=256), intent(in) :: dir_landdata
+      character(LEN=256), INTENT(in) :: dir_landdata
 
-   ! Local Variables
-   character(len=256) :: lndname
-   integer  :: ipatch, L
+      ! Local Variables
+      character(len=256) :: lndname
+      integer  :: ipatch, L
 
 #ifdef SinglePoint
       dbedrock(:) = SITE_dbedrock
 #else
       lndname = trim(dir_landdata)//'/dbedrock/dbedrock_patches.nc'
-      CALL ncio_read_vector (lndname, 'dbedrock_patches', landpatch, dbedrock)
+      call ncio_read_vector (lndname, 'dbedrock_patches', landpatch, dbedrock)
 #endif
 
-      IF (p_is_worker) THEN
+      if (p_is_worker) then
 
-         DO ipatch = 1, numpatch
+         do ipatch = 1, numpatch
 
             L = landpatch%settyp(ipatch)
 
-            IF (L == 0) THEN
+            if (L == 0) then
                ibedrock(ipatch) = 0
-            ELSE
+            else
 
                dbedrock(ipatch) = dbedrock(ipatch) / 100.0 ! from cm to meter
                dbedrock(ipatch) = max(dbedrock(ipatch), dz_soi(1))
 
                IF (dbedrock(ipatch) > zi_soi(1)) THEN
-                  ibedrock(ipatch) = findloc_ud(dbedrock(ipatch)>zi_soi, back=.true.) + 1
+                  ibedrock(ipatch) = findloc(dbedrock(ipatch)>zi_soi, .true., back=.true., dim=1) + 1
                ELSE
                   ibedrock(ipatch) = 1
                ENDIF
 
-            ENDIF
+            end if
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE dbedrock_readin
+   end subroutine dbedrock_readin
 
 END MODULE MOD_DBedrockReadin
 

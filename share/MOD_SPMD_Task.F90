@@ -2,31 +2,31 @@
 
 MODULE MOD_SPMD_Task
 
-!-----------------------------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    SPMD refers to "Single PROGRAM/Multiple Data" parallelization.
-! 
-!    In CoLM, processes do three types of tasks,
-!    1. master : There is only one master process, usually rank 0 in global communicator. 
-!                It reads or writes global data, prints informations.
-!    2. io     : IO processes read data from files and scatter to workers, gather data from 
-!                workers and write to files.
-!    3. worker : Worker processes do model calculations.
-!   
-!    Notice that,
-!    1. There are mainly two types of data in CoLM: gridded data and vector data. 
-!       Gridded data takes longitude and latitude   as its last two dimensions. 
-!       Vector  data takes ELEMENT/PATCH/HRU/PFT/PC as its last dimension.
-!       Usually gridded data is allocated on IO processes and vector data is allocated on
-!       worker processes.
-!    2. One IO process and multiple worker processes form a group. The Input/Output 
-!       in CoLM is mainly between IO and workers in the same group. However, all processes
-!       can communicate with each other.
-!    3. Number of IO is less or equal than the number of blocks with non-zero elements.
-!
-! Created by Shupeng Zhang, May 2023
-!-----------------------------------------------------------------------------------------
+   !-----------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    SPMD refers to "Single Program/Multiple Data" parallelization.
+   ! 
+   !    In CoLM, processes do three types of tasks,
+   !    1. master : There is only one master process, usually rank 0 in global communicator. 
+   !                It reads or writes global data, prints informations.
+   !    2. io     : IO processes read data from files and scatter to workers, gather data from 
+   !                workers and write to files.
+   !    3. worker : Worker processes do model calculations.
+   !   
+   !    Notice that,
+   !    1. There are mainly two types of data in CoLM: gridded data and vector data. 
+   !       Gridded data takes longitude and latitude   as its last two dimensions. 
+   !       Vector  data takes ELEMENT/PATCH/HRU/PFT/PC as its last dimension.
+   !       Usually gridded data is allocated on IO processes and vector data is allocated on
+   !       worker processes.
+   !    2. One IO process and multiple worker processes form a group. The Input/Output 
+   !       in CoLM is mainly between IO and workers in the same group. However, all processes
+   !       can communicate with each other.
+   !    3. Number of IO is less or equal than the number of blocks with non-zero elements.
+   !
+   ! Created by Shupeng Zhang, May 2023
+   !-----------------------------------------------------------------------------------------
 
    USE MOD_Precision
    IMPLICIT NONE
@@ -35,77 +35,73 @@ MODULE MOD_SPMD_Task
 
 #ifndef USEMPI
    
-   integer, parameter :: p_root       = 0
+   INTEGER, parameter :: p_root       = 0
 
-   logical, parameter :: p_is_master = .true.
-   logical, parameter :: p_is_io     = .true.
-   logical, parameter :: p_is_worker = .true.
+   LOGICAL, parameter :: p_is_master = .true.
+   LOGICAL, parameter :: p_is_io     = .true.
+   LOGICAL, parameter :: p_is_worker = .true.
 
-   integer, parameter :: p_np_glb    = 1    
-   integer, parameter :: p_np_worker = 1
-   integer, parameter :: p_np_io     = 1
+   INTEGER, parameter :: p_np_glb    = 1    
+   INTEGER, parameter :: p_np_worker = 1
+   INTEGER, parameter :: p_np_io     = 1
 
-   integer, parameter :: p_iam_glb    = 0
-   integer, parameter :: p_iam_io     = 0
-   integer, parameter :: p_iam_worker = 0
+   INTEGER, parameter :: p_iam_glb    = 0
+   INTEGER, parameter :: p_iam_io     = 0
+   INTEGER, parameter :: p_iam_worker = 0
    
-   integer, parameter :: p_np_group   = 1
+   INTEGER, parameter :: p_np_group   = 1
 
 #else
-   integer, parameter :: p_root = 0
+   INTEGER, parameter :: p_root = 0
 
-   logical :: p_is_master    
-   logical :: p_is_io
-   logical :: p_is_worker
-   logical :: p_is_writeback
+   LOGICAL :: p_is_master    
+   LOGICAL :: p_is_io
+   LOGICAL :: p_is_worker
+   LOGICAL :: p_is_writeback
    
-   integer :: p_comm_glb_plus
-   integer :: p_iam_glb_plus
+   INTEGER :: p_comm_glb_plus
+   INTEGER :: p_iam_glb_plus
 
    ! Global communicator
-   integer :: p_comm_glb
-   integer :: p_iam_glb    
-   integer :: p_np_glb     
+   INTEGER :: p_comm_glb
+   INTEGER :: p_iam_glb    
+   INTEGER :: p_np_glb     
 
    ! Processes in the same working group
-   integer :: p_comm_group
-   integer :: p_iam_group
-   integer :: p_np_group
+   INTEGER :: p_comm_group
+   INTEGER :: p_iam_group
+   INTEGER :: p_np_group
 
-   integer :: p_my_group
-
-   integer :: p_address_master
+   INTEGER :: p_my_group
 
    ! Input/output processes 
-   integer :: p_comm_io
-   integer :: p_iam_io
-   integer :: p_np_io     
+   INTEGER :: p_comm_io
+   INTEGER :: p_iam_io
+   INTEGER :: p_np_io     
 
-   integer, allocatable :: p_itis_io (:)
-   integer, allocatable :: p_address_io (:)
+   INTEGER, allocatable :: p_itis_io (:)
+   INTEGER, allocatable :: p_address_io (:)
    
    ! Processes carrying out computing work
-   integer :: p_comm_worker
-   integer :: p_iam_worker
-   integer :: p_np_worker     
+   INTEGER :: p_comm_worker
+   INTEGER :: p_iam_worker
+   INTEGER :: p_np_worker     
    
-   integer, allocatable :: p_itis_worker (:)
-   integer, allocatable :: p_address_worker (:)
+   INTEGER, allocatable :: p_itis_worker (:)
+   INTEGER, allocatable :: p_address_worker (:)
 
-   integer :: p_address_writeback
-
-   integer :: p_stat (MPI_STATUS_SIZE)
-   integer :: p_err
+   INTEGER :: p_stat (MPI_STATUS_SIZE)
+   INTEGER :: p_err
 
    ! tags
-   integer, PUBLIC, parameter :: mpi_tag_size = 1
-   integer, PUBLIC, parameter :: mpi_tag_mesg = 2
-   integer, PUBLIC, parameter :: mpi_tag_data = 3 
+   INTEGER, PUBLIC, parameter :: mpi_tag_size = 1
+   INTEGER, PUBLIC, parameter :: mpi_tag_mesg = 2
+   INTEGER, PUBLIC, parameter :: mpi_tag_data = 3 
 
-   integer  :: MPI_INULL_P(1)
-   real(r8) :: MPI_RNULL_P(1)
+   INTEGER  :: MPI_INULL_P(1)
+   REAL(r8) :: MPI_RNULL_P(1)
 
-   integer, parameter :: MesgMaxSize = 4194304 ! 4MB 
+   INTEGER, PARAMETER :: MesgMaxSize = 4194304 ! 4MB 
 
    ! subroutines
    PUBLIC :: spmd_init
@@ -120,29 +116,27 @@ CONTAINS
    !-----------------------------------------
    SUBROUTINE spmd_init (MyComm_r)
 
-   IMPLICIT NONE
-   integer, intent(in), optional :: MyComm_r
-   logical mpi_inited
+      IMPLICIT NONE
+      integer, intent(in), optional :: MyComm_r
+      LOGICAL mpi_inited
 
       CALL MPI_INITIALIZED (mpi_inited, p_err)
 
-      IF ( .not. mpi_inited ) THEN
+      IF ( .NOT. mpi_inited ) THEN
          CALL mpi_init (p_err) 
       ENDIF
 
-      IF (present(MyComm_r)) THEN
+      if (present(MyComm_r)) then
          CALL MPI_Comm_dup (MyComm_r, p_comm_glb, p_err)
-      ELSE
+      else
          CALL MPI_Comm_dup (MPI_COMM_WORLD, p_comm_glb, p_err)
-      ENDIF
+      endif
 
       ! 1. Constructing global communicator.
       CALL mpi_comm_rank (p_comm_glb, p_iam_glb, p_err)  
       CALL mpi_comm_size (p_comm_glb, p_np_glb,  p_err) 
 
-      p_address_master = p_np_glb-1
-      p_is_master = (p_iam_glb == p_address_master)
-
+      p_is_master = (p_iam_glb == p_root)
       p_is_writeback = .false.
 
    END SUBROUTINE spmd_init
@@ -150,19 +144,13 @@ CONTAINS
    ! ----- -----
    SUBROUTINE spmd_assign_writeback ()
 
-   IMPLICIT NONE
-
-   integer :: p_np_glb_plus
-
       CALL MPI_Comm_dup  (p_comm_glb, p_comm_glb_plus, p_err)
 
       CALL MPI_Comm_free (p_comm_glb, p_err)
       
-      CALL mpi_comm_rank (p_comm_glb_plus, p_iam_glb_plus, p_err)  
-      CALL mpi_comm_size (p_comm_glb_plus, p_np_glb_plus,  p_err) 
+      CALL mpi_comm_rank (p_comm_glb_plus, p_iam_glb_plus,  p_err)  
 
-      p_address_writeback = p_np_glb_plus-1
-      p_is_writeback = (p_iam_glb_plus == p_address_writeback)
+      p_is_writeback = (p_iam_glb_plus == 0)
 
       IF (.not. p_is_writeback) THEN
 
@@ -170,9 +158,7 @@ CONTAINS
          CALL mpi_comm_split (p_comm_glb_plus, 0, p_iam_glb_plus, p_comm_glb, p_err)
          CALL mpi_comm_rank (p_comm_glb, p_iam_glb, p_err)  
          CALL mpi_comm_size (p_comm_glb, p_np_glb,  p_err) 
-
-         p_address_master = p_np_glb-1
-         p_is_master = (p_iam_glb == p_address_master)
+         p_is_master = (p_iam_glb == p_root)
 
       ELSE
          CALL mpi_comm_split (p_comm_glb_plus, MPI_UNDEFINED, p_iam_glb_plus, p_comm_glb, p_err)
@@ -182,21 +168,25 @@ CONTAINS
    END SUBROUTINE spmd_assign_writeback
 
    !-----------------------------------------
-   SUBROUTINE divide_processes_into_groups (ngrp)
+   SUBROUTINE divide_processes_into_groups (numblocks, groupsize)
 
-   IMPLICIT NONE
-   
-   integer, intent(in) :: ngrp
+      IMPLICIT NONE
+      
+      INTEGER, intent(in) :: numblocks
+      INTEGER, intent(in) :: groupsize
 
-   ! Local variables
-   integer :: iproc
-   integer, allocatable :: p_igroup_all (:)
+      ! Local variables
+      INTEGER :: iproc
+      INTEGER, allocatable :: p_igroup_all (:)
 
-   integer :: nave, nres, igrp, key, nwrt
-   character(len=512) :: info
-   character(len=5)   :: cnum
+      INTEGER :: nave, nres, ngrp, igrp, key
+      CHARACTER(len=512) :: info
+      CHARACTER(len=5)   :: cnum
 
       ! 1. Determine number of groups
+      ngrp = max((p_np_glb-1) / groupsize, 1)
+      ngrp = min(ngrp, numblocks)
+
       IF (ngrp <= 0) THEN
          CALL mpi_abort (p_comm_glb, p_err)
       ENDIF
@@ -207,11 +197,11 @@ CONTAINS
 
       IF (.not. p_is_master) THEN
          IF (p_iam_glb <= (nave+1)*nres) THEN
-            p_is_io = mod(p_iam_glb, nave+1) == 0
-            p_my_group = p_iam_glb / (nave+1)
+            p_is_io = mod(p_iam_glb, nave+1) == 1
+            p_my_group = (p_iam_glb-1) / (nave+1)
          ELSE
-            p_is_io = mod(p_iam_glb-(nave+1)*nres, nave) == 0
-            p_my_group = (p_iam_glb-(nave+1)*nres) / nave + nres
+            p_is_io = mod(p_iam_glb-(nave+1)*nres, nave) == 1
+            p_my_group = (p_iam_glb-(nave+1)*nres-1) / nave + nres
          ENDIF
 
          p_is_worker = .not. p_is_io      
@@ -276,29 +266,25 @@ CONTAINS
 
       IF (p_is_master) THEN
 
-         write (*,'(A)')     '----- MPI information -----'
-         write (*,'(A,I0,A)') ' Master is <', p_address_master, '>'
+         write (*,*) 'MPI information:'
+         write (*,'(A,I5)') ' Master is ', p_root  
 
          DO igrp = 0, p_np_io-1
-            write (*,'(A,I0,A,I0,A)') &
-               ' Group ', igrp, ' includes IO <', p_address_io(igrp), '> and workers:'
-            info = '        '
-            nwrt = 0
+            write (cnum,'(I5)') igrp  
+            info = 'Group ' // cnum // ' includes '
+
+            write (cnum,'(I5)') p_address_io(igrp)
+            info = trim(info) // ' IO(' // cnum // '), worker('
+
             DO iproc = 0, p_np_glb-1
                IF ((p_igroup_all(iproc) == igrp) .and. (iproc /= p_address_io(igrp))) THEN
-                  nwrt = nwrt + 1
                   write (cnum,'(I5)') iproc
                   info = trim(info) // cnum
-                  IF (nwrt == 16) THEN
-                     write(*,'(A)') trim(info)
-                     info = '        '
-                     nwrt = 0
-                  ENDIF
                ENDIF
             ENDDO
-            IF (nwrt /= 0) THEN
-               write(*,'(A)') trim(info)
-            ENDIF
+
+            info = trim(info) // ')'
+            write (*,*) trim(info)
          ENDDO
             
          write (*,*) 
@@ -329,8 +315,8 @@ CONTAINS
    ! -- STOP all processes --
    SUBROUTINE CoLM_stop (mesg)
 
-   IMPLICIT NONE
-   character(len=*), optional :: mesg
+      IMPLICIT NONE
+      character(len=*), optional :: mesg
 
       IF (present(mesg)) write(*,*) trim(mesg)
 

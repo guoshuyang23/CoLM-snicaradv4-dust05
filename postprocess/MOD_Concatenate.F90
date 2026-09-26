@@ -1,21 +1,21 @@
 #include <define.h>
 
-MODULE mod_concatenate
+module mod_concatenate
 
-   USE MOD_Precision
+   use MOD_Precision
    USE MOD_SPMD_Task
    USE MOD_Block
    USE MOD_NetCDFSerial
-   USE netcdf
+   use netcdf
    USE MOD_Vars_Global, only : spval
-   IMPLICIT NONE
+   implicit none
 
    type :: segment_type
       integer :: blk
       integer :: cnt
       integer :: bdsp
       integer :: gdsp
-   END type segment_type
+   end type segment_type
 
    type :: grid_info_type
       integer :: nlat, nlon
@@ -25,43 +25,43 @@ MODULE mod_concatenate
       real(r8), allocatable :: lon_e(:)
       real(r8), allocatable :: lon_c(:) !grid center
       real(r8), allocatable :: lat_c(:) !grid center
-   END type grid_info_type
+   end type grid_info_type
 
-   type :: block_info_type
+   TYPE :: block_info_type
       integer :: ndatablk
       integer :: nxseg, nyseg
       type(segment_type), allocatable :: xsegs(:), ysegs(:)
       type(grid_info_type) :: ginfo
    CONTAINS
       final :: block_info_free_mem
-   END type block_info_type
+   END TYPE block_info_type
 
-   type(block_info_type) :: hist_block_info
+   TYPE(block_info_type) :: hist_block_info
 
    ! --- subroutines ---
-   PUBLIC :: hist_concatenate_var_2d
-   PUBLIC :: hist_concatenate_var_3d
-   PUBLIC :: hist_concatenate_var_4d
+   public :: hist_concatenate_var_2d
+   public :: hist_concatenate_var_3d
+   public :: hist_concatenate_var_4d
 
-   PUBLIC :: hist_concatenate_time
-   PUBLIC :: hist_concatenate_grid_info
+   public :: hist_concatenate_time
+   public :: hist_concatenate_grid_info
 
-CONTAINS
+contains
 
    ! ------
-   SUBROUTINE set_hist_block_info (ghist, block_info)
+   subroutine set_hist_block_info (ghist, block_info)
 
-   USE MOD_Grid
-   USE MOD_Block
-   USE MOD_Utils
-   IMPLICIT NONE
+      use MOD_Grid
+      use MOD_Block
+      USE MOD_Utils
+      implicit none
 
-   type(grid_type), intent(in) :: ghist
-   type(block_info_type), intent(out) :: block_info
+      type(grid_type), intent(in) :: ghist
+      TYPE(block_info_type), intent(out) :: block_info
 
-   ! Local variables
-   integer :: ilat_l, ilat_u, ilat, ilatloc, jblk, iyseg
-   integer :: ilon_w, ilon_e, ilon, ilonloc, iblk, ixseg
+      ! Local variables
+      integer :: ilat_l, ilat_u, ilat, ilatloc, jblk, iyseg
+      integer :: ilon_w, ilon_e, ilon, ilonloc, iblk, ixseg
 
       ilat_l = findloc(ghist%yblk /= 0, .true., dim=1)
       ilat_u = findloc(ghist%yblk /= 0, .true., dim=1, back=.true.)
@@ -74,65 +74,65 @@ CONTAINS
       block_info%nyseg = 0
       jblk  = 0
       ilatloc = 0
-      DO ilat = ilat_l, ilat_u
-         IF (ghist%yblk(ilat) /= jblk) THEN
+      do ilat = ilat_l, ilat_u
+         if (ghist%yblk(ilat) /= jblk) then
             block_info%nyseg = block_info%nyseg + 1
             jblk  = ghist%yblk(ilat)
-         ENDIF
+         end if
 
          ilatloc = ilatloc + 1
          block_info%ginfo%lat_s(ilatloc) = ghist%lat_s(ilat)
          block_info%ginfo%lat_n(ilatloc) = ghist%lat_n(ilat)
          block_info%ginfo%lat_c(ilatloc) = (ghist%lat_s(ilat)+ghist%lat_n(ilat)) * 0.5
-      ENDDO
+      end do
 
       allocate (block_info%ysegs (block_info%nyseg))
 
       iyseg = 0
       jblk  = 0
-      DO ilat = ilat_l, ilat_u
-         IF (ghist%yblk(ilat) /= jblk) THEN
+      do ilat = ilat_l, ilat_u
+         if (ghist%yblk(ilat) /= jblk) then
             iyseg = iyseg + 1
             jblk  = ghist%yblk(ilat)
             block_info%ysegs(iyseg)%blk  = jblk
             block_info%ysegs(iyseg)%bdsp = ghist%yloc(ilat) - 1
             block_info%ysegs(iyseg)%gdsp = ilat - ilat_l
             block_info%ysegs(iyseg)%cnt  = 1
-         ELSE
+         else
             block_info%ysegs(iyseg)%cnt  = block_info%ysegs(iyseg)%cnt + 1
-         ENDIF
-      ENDDO
+         end if
+      end do
 
-      IF (all(ghist%xblk > 0)) THEN
+      if (all(ghist%xblk > 0)) then
          ilon_w = 1
          ilon_e = ghist%nlon
-      ELSE
+      else
          ilon_w = findloc(ghist%xblk /= 0, .true., dim=1)
-         DO WHILE (.true.)
+         do while (.true.)
             ilon = ilon_w - 1
-            IF (ilon == 0) ilon = ghist%nlon
+            if (ilon == 0) ilon = ghist%nlon
 
-            IF (ghist%xblk(ilon) /= 0) THEN
+            if (ghist%xblk(ilon) /= 0) then
                ilon_w = ilon
-            ELSE
-               EXIT
-            ENDIF
-         ENDDO
+            else
+               exit
+            end if
+         end do
 
          ilon_e = ilon_w
-         DO WHILE (.true.)
+         do while (.true.)
             ilon = mod(ilon_e,ghist%nlon) + 1
 
-            IF (ghist%xblk(ilon) /= 0) THEN
+            if (ghist%xblk(ilon) /= 0) then
                ilon_e = ilon
-            ELSE
-               EXIT
-            ENDIF
-         ENDDO
-      ENDIF
+            else
+               exit
+            end if
+         end do
+      end if
 
       block_info%ginfo%nlon = ilon_e - ilon_w + 1
-      IF (block_info%ginfo%nlon <= 0) THEN
+      if (block_info%ginfo%nlon <= 0) THEN
          block_info%ginfo%nlon = block_info%ginfo%nlon + ghist%nlon
       ENDIF
 
@@ -144,12 +144,12 @@ CONTAINS
       ilon = ilon_w - 1
       iblk = 0
       ilonloc = 0
-      DO WHILE (.true.)
+      do while (.true.)
          ilon = mod(ilon,ghist%nlon) + 1
-         IF (ghist%xblk(ilon) /= iblk) THEN
+         if (ghist%xblk(ilon) /= iblk) then
             block_info%nxseg = block_info%nxseg + 1
             iblk = ghist%xblk(ilon)
-         ENDIF
+         end if
 
          ilonloc = ilonloc + 1
          block_info%ginfo%lon_w(ilonloc) = ghist%lon_w(ilon)
@@ -161,8 +161,8 @@ CONTAINS
             CALL normalize_longitude (block_info%ginfo%lon_c(ilonloc))
          ENDIF
 
-         IF (ilon == ilon_e) EXIT
-      ENDDO
+         if (ilon == ilon_e) exit
+      end do
 
       allocate (block_info%xsegs (block_info%nxseg))
 
@@ -170,31 +170,31 @@ CONTAINS
       iblk = 0
       ilon = ilon_w - 1
       ilonloc = 0
-      DO WHILE (.true.)
+      do while (.true.)
          ilon = mod(ilon,ghist%nlon) + 1
          ilonloc = ilonloc + 1
-         IF (ghist%xblk(ilon) /= iblk) THEN
+         if (ghist%xblk(ilon) /= iblk) then
             ixseg = ixseg + 1
             iblk = ghist%xblk(ilon)
             block_info%xsegs(ixseg)%blk  = iblk
             block_info%xsegs(ixseg)%bdsp = ghist%xloc(ilon) - 1
             block_info%xsegs(ixseg)%gdsp = ilonloc - 1
             block_info%xsegs(ixseg)%cnt = 1
-         ELSE
+         else
             block_info%xsegs(ixseg)%cnt = block_info%xsegs(ixseg)%cnt + 1
-         ENDIF
+         end if
 
-         IF (ilon == ilon_e) EXIT
-      ENDDO
+         if (ilon == ilon_e) exit
+      end do
 
-   END SUBROUTINE set_hist_block_info
+   end subroutine set_hist_block_info
 
    ! -----------
    SUBROUTINE block_info_free_mem (this)
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   type(block_info_type) :: this
+      TYPE(block_info_type) :: this
 
       IF (allocated(this%xsegs)) deallocate(this%xsegs)
       IF (allocated(this%ysegs)) deallocate(this%ysegs)
@@ -209,18 +209,18 @@ CONTAINS
    END SUBROUTINE block_info_free_mem
 
    !------------------------------
-   SUBROUTINE hist_concatenate_time (filename, dataname, timelen)
+   subroutine hist_concatenate_time (filename, dataname, timelen)
 
-   IMPLICIT NONE
+      implicit none
 
-   character (len=*), intent(in) :: filename
-   character (len=*), intent(in) :: dataname
-   integer, intent(out) :: timelen
+      character (len=*), intent(in) :: filename
+      character (len=*), intent(in) :: dataname
+      INTEGER, intent(out) :: timelen
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg
-   integer, allocatable :: minutes (:)
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg
+      INTEGER, allocatable :: minutes (:)
 
       iyseg = 1
       DO WHILE (hist_block_info%ysegs(iyseg)%cnt <= 0)
@@ -232,37 +232,37 @@ CONTAINS
          ixseg = ixseg + 1
       ENDDO
 
-      CALL get_filename_block ( &
+      call get_filename_block ( &
          filename, hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
       CALL ncio_read_serial (fileblock, dataname, minutes)
 
       timelen = size(minutes)
       CALL ncio_define_dimension (filename, 'time', timelen)
-      CALL ncio_write_serial (filename, dataname, minutes, 'time')
+      call ncio_write_serial (filename, dataname, minutes, 'time')
 
       CALL ncio_put_attr (filename, dataname, 'long_name', 'time')
       CALL ncio_put_attr (filename, dataname, 'units', 'minutes since 1900-1-1 0:0:0')
 
-   END SUBROUTINE hist_concatenate_time
+   end subroutine hist_concatenate_time
 
    !------------------
-   SUBROUTINE hist_concatenate_grid_info (filename)
+   subroutine hist_concatenate_grid_info (filename)
       
-   USE MOD_NetCDFSerial
-   IMPLICIT NONE
+      use MOD_NetCDFSerial
+      implicit none
 
-   character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: filename
 
-      CALL ncio_define_dimension(filename, 'lat' , hist_block_info%ginfo%nlat)
-      CALL ncio_define_dimension(filename, 'lon' , hist_block_info%ginfo%nlon)
+      call ncio_define_dimension(filename, 'lat' , hist_block_info%ginfo%nlat)
+      call ncio_define_dimension(filename, 'lon' , hist_block_info%ginfo%nlon)
 
-      CALL ncio_write_serial (filename, 'lat_s', hist_block_info%ginfo%lat_s, 'lat')
-      CALL ncio_write_serial (filename, 'lat_n', hist_block_info%ginfo%lat_n, 'lat')
-      CALL ncio_write_serial (filename, 'lon_w', hist_block_info%ginfo%lon_w, 'lon')
-      CALL ncio_write_serial (filename, 'lon_e', hist_block_info%ginfo%lon_e, 'lon')
-      CALL ncio_write_serial (filename, 'lat',   hist_block_info%ginfo%lat_c, 'lat')
-      CALL ncio_write_serial (filename, 'lon',   hist_block_info%ginfo%lon_c, 'lon')
+      call ncio_write_serial (filename, 'lat_s', hist_block_info%ginfo%lat_s, 'lat')
+      call ncio_write_serial (filename, 'lat_n', hist_block_info%ginfo%lat_n, 'lat')
+      call ncio_write_serial (filename, 'lon_w', hist_block_info%ginfo%lon_w, 'lon')
+      call ncio_write_serial (filename, 'lon_e', hist_block_info%ginfo%lon_e, 'lon')
+      call ncio_write_serial (filename, 'lat',   hist_block_info%ginfo%lat_c, 'lat')
+      call ncio_write_serial (filename, 'lon',   hist_block_info%ginfo%lon_c, 'lon')
 
       CALL ncio_put_attr (filename, 'lat', 'long_name', 'latitude')
       CALL ncio_put_attr (filename, 'lat', 'units', 'degrees_north')
@@ -272,26 +272,26 @@ CONTAINS
       CALL ncio_put_attr (filename, 'lon', 'units', 'degrees_east')
       CALL ncio_put_attr (filename, 'lon', 'axis', 'Y')
 
-   END SUBROUTINE hist_concatenate_grid_info
+   end subroutine hist_concatenate_grid_info
 
 #ifndef USEMPI
    ! -----
-   SUBROUTINE hist_concatenate_var_2d (filename, varname, timelen, compress, longname, units)
+   subroutine hist_concatenate_var_2d (filename, varname, timelen, compress, longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   integer, intent(in) :: compress
-   character (len=*), intent(in), optional :: longname
-   character (len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      integer, intent(in) :: timelen
+      integer, intent(in) :: compress
+      character (len=*), intent(in), optional :: longname
+      character (len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   real(r8), allocatable :: vdata(:,:,:), rcache(:,:,:)
-   logical :: fexists
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      real(r8), allocatable :: vdata(:,:,:), rcache(:,:,:)
+      LOGICAL :: fexists
 
       write(*,*) 'Concatenate <', trim(varname), '> to <<', trim(filename), '>>'
 
@@ -301,10 +301,10 @@ CONTAINS
       allocate (vdata (nlon, nlat, timelen))
       vdata(:,:,:) = spval
 
-      DO iyseg = 1, hist_block_info%nyseg
-         DO ixseg = 1, hist_block_info%nxseg
+      do iyseg = 1, hist_block_info%nyseg
+         do ixseg = 1, hist_block_info%nxseg
 
-            CALL get_filename_block (filename, &
+            call get_filename_block (filename, &
                hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
             inquire(file=fileblock, exist=fexists)
@@ -318,12 +318,12 @@ CONTAINS
                ycnt  = hist_block_info%ysegs(iyseg)%cnt
 
                vdata (xgdsp+1:xgdsp+xcnt, ygdsp+1:ygdsp+ycnt,:) = rcache
-            ENDIF
+            end if
 
-         ENDDO
-      ENDDO
+         end do
+      end do
 
-      CALL ncio_write_serial (filename, varname, vdata, 'lon', 'lat', 'time', compress)
+      call ncio_write_serial (filename, varname, vdata, 'lon', 'lat', 'time', compress)
 
       IF (present(longname)) THEN
          CALL ncio_put_attr (filename, varname, 'long_name', longname)
@@ -337,28 +337,28 @@ CONTAINS
       IF (allocated(rcache)) deallocate(rcache)
       IF (allocated(vdata )) deallocate(vdata )
 
-   END SUBROUTINE hist_concatenate_var_2d
+   end subroutine hist_concatenate_var_2d
 
    ! -----
-   SUBROUTINE hist_concatenate_var_3d (filename, varname, timelen, dim1name, ndim1, compress, &
+   subroutine hist_concatenate_var_3d (filename, varname, timelen, dim1name, ndim1, compress, &
          longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   character(len=*), intent(in) :: dim1name
-   integer, intent(in) :: ndim1
-   integer, intent(in) :: compress
-   character (len=*), intent(in), optional :: longname
-   character (len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      INTEGER, intent(in) :: timelen
+      character(len=*), intent(in) :: dim1name
+      INTEGER, intent(in) :: ndim1
+      integer, intent(in) :: compress
+      character (len=*), intent(in), optional :: longname
+      character (len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   real(r8), allocatable :: vdata(:,:,:,:), rcache(:,:,:,:)
-   logical :: fexists
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      real(r8), allocatable :: vdata(:,:,:,:), rcache(:,:,:,:)
+      LOGICAL :: fexists
 
       nlat = hist_block_info%ginfo%nlat
       nlon = hist_block_info%ginfo%nlon
@@ -368,10 +368,10 @@ CONTAINS
 
       write(*,*) 'Concatenate <', trim(varname), '> to <<', trim(filename), '>>'
 
-      DO iyseg = 1, hist_block_info%nyseg
-         DO ixseg = 1, hist_block_info%nxseg
+      do iyseg = 1, hist_block_info%nyseg
+         do ixseg = 1, hist_block_info%nxseg
 
-            CALL get_filename_block (filename, &
+            call get_filename_block (filename, &
                hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
             inquire(file=fileblock, exist=fexists)
@@ -385,12 +385,12 @@ CONTAINS
                ycnt  = hist_block_info%ysegs(iyseg)%cnt
 
                vdata (:,xgdsp+1:xgdsp+xcnt, ygdsp+1:ygdsp+ycnt,:) = rcache
-            ENDIF
+            end if
 
-         ENDDO
-      ENDDO
+         end do
+      end do
 
-      CALL ncio_write_serial (filename, varname, vdata, dim1name, 'lon', 'lat', 'time', compress)
+      call ncio_write_serial (filename, varname, vdata, dim1name, 'lon', 'lat', 'time', compress)
 
       IF (present(longname)) THEN
          CALL ncio_put_attr (filename, varname, 'long_name', longname)
@@ -404,29 +404,29 @@ CONTAINS
       IF (allocated(rcache)) deallocate(rcache)
       IF (allocated(vdata )) deallocate(vdata )
 
-   END SUBROUTINE hist_concatenate_var_3d
+   end subroutine hist_concatenate_var_3d
 
    ! -----
-   SUBROUTINE hist_concatenate_var_4d ( &
+   subroutine hist_concatenate_var_4d ( &
          filename, varname, timelen, dim1name, dim2name, ndim1, ndim2, compress, &
          longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   character(len=*), intent(in) :: dim1name, dim2name
-   integer, intent(in) :: ndim1, ndim2
-   integer, intent(in) :: compress
-   character (len=*), intent(in), optional :: longname
-   character (len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      INTEGER, intent(in) :: timelen
+      character(len=*), intent(in) :: dim1name, dim2name
+      INTEGER, intent(in) :: ndim1, ndim2
+      integer, intent(in) :: compress
+      character (len=*), intent(in), optional :: longname
+      character (len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   real(r8), allocatable :: vdata(:,:,:,:,:), rcache(:,:,:,:,:)
-   logical :: fexists
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg, nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      real(r8), allocatable :: vdata(:,:,:,:,:), rcache(:,:,:,:,:)
+      LOGICAL :: fexists
 
       write(*,*) 'Concatenate <', trim(varname), '> to <<', trim(filename), '>>'
 
@@ -436,10 +436,10 @@ CONTAINS
       allocate (vdata (ndim1, ndim2, nlon, nlat, timelen))
       vdata(:,:,:,:,:) = spval
 
-      DO iyseg = 1, hist_block_info%nyseg
-         DO ixseg = 1, hist_block_info%nxseg
+      do iyseg = 1, hist_block_info%nyseg
+         do ixseg = 1, hist_block_info%nxseg
 
-            CALL get_filename_block (filename, &
+            call get_filename_block (filename, &
                hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
             inquire(file=fileblock, exist=fexists)
@@ -453,12 +453,12 @@ CONTAINS
                ycnt  = hist_block_info%ysegs(iyseg)%cnt
 
                vdata (:,:, xgdsp+1:xgdsp+xcnt, ygdsp+1:ygdsp+ycnt,:) = rcache
-            ENDIF
+            end if
 
-         ENDDO
-      ENDDO
+         end do
+      end do
 
-      CALL ncio_write_serial (filename, varname, vdata, dim1name, dim2name, 'lon', 'lat', 'time', &
+      call ncio_write_serial (filename, varname, vdata, dim1name, dim2name, 'lon', 'lat', 'time', &
             compress)
 
       IF (present(longname)) THEN
@@ -473,29 +473,29 @@ CONTAINS
       IF (allocated(rcache)) deallocate(rcache)
       IF (allocated(vdata )) deallocate(vdata )
 
-   END SUBROUTINE hist_concatenate_var_4d
+   end subroutine hist_concatenate_var_4d
 #endif
 
 #ifdef USEMPI
    ! -----
-   SUBROUTINE hist_concatenate_var_2d (filename, varname, timelen, compress, longname, units)
+   subroutine hist_concatenate_var_2d (filename, varname, timelen, compress, longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   integer, intent(in) :: compress
-   character (len=*), intent(in), optional :: longname
-   character (len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      integer, intent(in) :: timelen
+      integer, intent(in) :: compress
+      character (len=*), intent(in), optional :: longname
+      character (len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg, iblock, jblock, nblock
-   integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   real(r8), allocatable :: vdata(:,:,:), rcache(:,:,:)
-   integer :: rmesg(2), smesg(2), idest, isrc
-   integer :: nrecv
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg, iblock, jblock, nblock
+      integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      real(r8), allocatable :: vdata(:,:,:), rcache(:,:,:)
+      INTEGER :: rmesg(2), smesg(2), idest, isrc
+      INTEGER :: nrecv
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
@@ -547,7 +547,7 @@ CONTAINS
                IF (ixseg == 0) ixseg = hist_block_info%nxseg
                iyseg = (iblock-1) / hist_block_info%nxseg + 1
 
-               CALL get_filename_block (filename, &
+               call get_filename_block (filename, &
                   hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
                CALL mpi_send (iblock,      1,   MPI_INTEGER, idest, mpi_tag_mesg, p_comm_glb, p_err)
@@ -561,7 +561,7 @@ CONTAINS
 
          ENDDO
 
-         CALL ncio_write_serial (filename, varname, vdata, 'lon', 'lat', 'time', compress)
+         call ncio_write_serial (filename, varname, vdata, 'lon', 'lat', 'time', compress)
 
          IF (present(longname)) THEN
             CALL ncio_put_attr (filename, varname, 'long_name', longname)
@@ -595,7 +595,7 @@ CONTAINS
                CALL mpi_send (rcache, size(rcache), MPI_DOUBLE, &
                   p_root, mpi_tag_data, p_comm_glb, p_err)
             ELSE
-               EXIT
+               exit
             ENDIF
          ENDDO
       ENDIF
@@ -605,30 +605,30 @@ CONTAINS
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
-   END SUBROUTINE hist_concatenate_var_2d
+   end subroutine hist_concatenate_var_2d
 
    ! -----
-   SUBROUTINE hist_concatenate_var_3d (filename, varname, timelen, dim1name, ndim1, compress, &
+   subroutine hist_concatenate_var_3d (filename, varname, timelen, dim1name, ndim1, compress, &
          longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   character(len=*), intent(in) :: dim1name
-   integer, intent(in) :: ndim1
-   integer, intent(in) :: compress
-   character(len=*), intent(in), optional :: longname
-   character(len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      INTEGER, intent(in) :: timelen
+      character(len=*), intent(in) :: dim1name
+      INTEGER, intent(in) :: ndim1
+      integer, intent(in) :: compress
+      character(len=*), intent(in), optional :: longname
+      character(len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   integer :: ixseg, iyseg, iblock, jblock, nblock
-   real(r8), allocatable :: vdata(:,:,:,:), rcache(:,:,:,:)
-   integer :: rmesg(2), smesg(2), idest, isrc
-   integer :: nrecv
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      integer :: ixseg, iyseg, iblock, jblock, nblock
+      real(r8), allocatable :: vdata(:,:,:,:), rcache(:,:,:,:)
+      INTEGER :: rmesg(2), smesg(2), idest, isrc
+      INTEGER :: nrecv
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
@@ -679,7 +679,7 @@ CONTAINS
                ixseg = mod(iblock, hist_block_info%nxseg)
                IF (ixseg == 0) ixseg = hist_block_info%nxseg
                iyseg = (iblock-1) / hist_block_info%nxseg + 1
-               CALL get_filename_block (filename, &
+               call get_filename_block (filename, &
                   hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
                CALL mpi_send (iblock,      1,  MPI_INTEGER, idest, mpi_tag_mesg, p_comm_glb, p_err)
@@ -693,7 +693,7 @@ CONTAINS
 
          ENDDO
 
-         CALL ncio_write_serial (filename, varname, vdata, dim1name, &
+         call ncio_write_serial (filename, varname, vdata, dim1name, &
             'lon', 'lat', 'time', compress)
 
          IF (present(longname)) THEN
@@ -730,7 +730,7 @@ CONTAINS
                CALL mpi_send (rcache, size(rcache), MPI_DOUBLE, &
                   p_root, mpi_tag_data, p_comm_glb, p_err)
             ELSE
-               EXIT
+               exit
             ENDIF
          ENDDO
       ENDIF
@@ -740,30 +740,30 @@ CONTAINS
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
-   END SUBROUTINE hist_concatenate_var_3d
+   end subroutine hist_concatenate_var_3d
 
    ! -----
-   SUBROUTINE hist_concatenate_var_4d (filename, varname, timelen, &
+   subroutine hist_concatenate_var_4d (filename, varname, timelen, &
          dim1name, dim2name, ndim1, ndim2, compress, longname, units)
 
-   IMPLICIT NONE
+      implicit none
 
-   character(len=*), intent(in) :: filename
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: timelen
-   character(len=*), intent(in) :: dim1name, dim2name
-   integer, intent(in) :: ndim1, ndim2
-   integer, intent(in) :: compress
-   character (len=*), intent(in), optional :: longname
-   character (len=*), intent(in), optional :: units
+      character(len=*), intent(in) :: filename
+      character(len=*), intent(in) :: varname
+      INTEGER, intent(in) :: timelen
+      character(len=*), intent(in) :: dim1name, dim2name
+      INTEGER, intent(in) :: ndim1, ndim2
+      integer, intent(in) :: compress
+      character (len=*), intent(in), optional :: longname
+      character (len=*), intent(in), optional :: units
 
-   ! Local variables
-   character(len=256) :: fileblock
-   integer :: ixseg, iyseg, iblock, jblock, nblock
-   integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
-   real(r8), allocatable :: vdata(:,:,:,:,:), rcache(:,:,:,:,:)
-   integer :: rmesg(2), smesg(2), idest, isrc
-   integer :: nrecv
+      ! Local variables
+      CHARACTER(len=256) :: fileblock
+      integer :: ixseg, iyseg, iblock, jblock, nblock
+      integer :: nlon, nlat, xgdsp, ygdsp, xcnt, ycnt
+      real(r8), allocatable :: vdata(:,:,:,:,:), rcache(:,:,:,:,:)
+      INTEGER :: rmesg(2), smesg(2), idest, isrc
+      INTEGER :: nrecv
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
@@ -814,7 +814,7 @@ CONTAINS
                ixseg = mod(iblock, hist_block_info%nxseg)
                IF (ixseg == 0) ixseg = hist_block_info%nxseg
                iyseg = (iblock-1) / hist_block_info%nxseg + 1
-               CALL get_filename_block (filename, &
+               call get_filename_block (filename, &
                   hist_block_info%xsegs(ixseg)%blk, hist_block_info%ysegs(iyseg)%blk, fileblock)
 
                CALL mpi_send (iblock,      1,   MPI_INTEGER, idest, mpi_tag_mesg, p_comm_glb, p_err)
@@ -828,7 +828,7 @@ CONTAINS
 
          ENDDO
 
-         CALL ncio_write_serial (filename, varname, vdata, dim1name, dim2name, &
+         call ncio_write_serial (filename, varname, vdata, dim1name, dim2name, &
             'lon', 'lat', 'time', compress)
 
          IF (present(longname)) THEN
@@ -865,7 +865,7 @@ CONTAINS
                CALL mpi_send (rcache, size(rcache), MPI_DOUBLE, &
                   p_root, mpi_tag_data, p_comm_glb, p_err)
             ELSE
-               EXIT
+               exit
             ENDIF
          ENDDO
       ENDIF
@@ -875,7 +875,7 @@ CONTAINS
 
       CALL mpi_barrier (p_comm_glb, p_err)
 
-   END SUBROUTINE hist_concatenate_var_4d
+   end subroutine hist_concatenate_var_4d
 #endif
 
-END MODULE mod_concatenate
+END module mod_concatenate

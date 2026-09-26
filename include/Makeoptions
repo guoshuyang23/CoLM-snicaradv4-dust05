@@ -1,1 +1,18 @@
-Makeoptions.gnu
+# =======================================================
+# mpif90 - ifort 
+# 
+
+ FF = mpiifort
+
+ NETCDF_LIB = /stu01/lianghb21/CoLM202X/2023student/lib/netcdf/netcdf-intel/lib
+ NETCDF_INC = /stu01/lianghb21/CoLM202X/2023student/lib/netcdf/netcdf-intel/include
+
+ LAPACK_LIB = /stu01/lianghb21/CoLM202X/2023student/lib/lapack/lapack-3.11/lapack-311-intel/lib
+
+ MOD_CMD = -module 
+
+ FOPTS = -qopenmp -O2 -traceback -r8 -free -check uninit -check bounds
+
+ LDFLAGS = -L${NETCDF_LIB} -lnetcdff -L${LAPACK_LIB} -llapack -lblas
+
+

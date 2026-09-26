@@ -3,62 +3,66 @@
 #if (defined CATCHMENT) 
 MODULE MOD_HRUVector
 
-!------------------------------------------------------------------------------------
-! DESCRIPTION:
-!    
-!    Address of Data associated with HRU.
-!
-!    To output a vector, Data is gathered from worker processes directly to master.
-!    "hru_data_address" stores information on how to reorganize data gathered.
-!    The output data in vector is sorted by global element index (i.e. catchment index)
-!
-! Created by Shupeng Zhang, May 2023
-!------------------------------------------------------------------------------------
+   !------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !    
+   !    Address of Data associated with HRU.
+   !
+   !    To output a vector, Data is gathered from worker processes directly to master.
+   !    "hru_data_address" stores information on how to reorganize data gathered.
+   !    The output data in vector is sorted by global element index (i.e. catchment index)
+   !
+   ! Created by Shupeng Zhang, May 2023
+   !------------------------------------------------------------------------------------
 
    USE MOD_Precision
    USE MOD_DataType
    IMPLICIT NONE
    
-   integer :: totalnumhru
-   type(pointer_int32_1d), allocatable :: hru_data_address (:)
+   INTEGER :: totalnumhru
+   TYPE(pointer_int32_1d), allocatable :: hru_data_address (:)
 
-   integer*8, allocatable :: eindx_hru (:)
-   integer,   allocatable :: htype_hru (:)
+   INTEGER*8, allocatable :: eindx_hru (:)
+   INTEGER,   allocatable :: htype_hru (:)
    
 CONTAINS
    
    ! --------
    SUBROUTINE hru_vector_init 
 
-   USE MOD_SPMD_Task
-   USE MOD_Utils
-   USE MOD_Mesh
-   USE MOD_LandElm
-   USE MOD_LandHRU
-   USE MOD_LandPatch
-   USE MOD_ElmVector
+      USE MOD_SPMD_Task
+      USE MOD_Utils
+      USE MOD_Mesh
+      USE MOD_LandElm
+      USE MOD_LandHRU
+      USE MOD_LandPatch
+      USE MOD_ElmVector
 #ifdef CROP
-   USE MOD_LandCrop
+      USE MOD_LandCrop
 #endif
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   ! Local Variables
-   integer   :: mesg(2), iwork, isrc, ndata
+      ! Local Variables
+      INTEGER   :: mesg(2), iwork, isrc, ndata
 
-   integer, allocatable :: nhru_bsn (:)
-   integer, allocatable :: nhru_bsn_glb (:)
-   integer, allocatable :: rbuff (:)
+      INTEGER, allocatable :: nhru_bsn (:)
+      INTEGER, allocatable :: nhru_bsn_glb (:)
+      INTEGER, allocatable :: rbuff (:)
 
-   integer, allocatable :: hru_dsp_glb (:)
-   integer :: ielm, i, ielm_glb
+      INTEGER, allocatable :: hru_dsp_glb (:)
+      INTEGER :: ielm, i, ielm_glb
 
-   integer :: nhru, nelm, hru_dsp_loc
+      INTEGER :: nhru, nelm, hru_dsp_loc
       
       IF (p_is_worker) THEN
       
          CALL basin_hru%build (landelm, landhru,   use_frac = .true.)
 
+#if (defined CROP) 
+         CALL hru_patch%build (landhru, landpatch, use_frac = .true., sharedfrac = pctshrpch)
+#else
          CALL hru_patch%build (landhru, landpatch, use_frac = .true.)
+#endif
 
          IF (numelm > 0) THEN
             allocate (nhru_bsn (numelm))
@@ -67,9 +71,9 @@ CONTAINS
 
 #ifdef USEMPI
          mesg = (/p_iam_glb, numelm/)
-         CALL mpi_send (mesg, 2, MPI_INTEGER, p_address_master, mpi_tag_mesg, p_comm_glb, p_err) 
+         call mpi_send (mesg, 2, MPI_INTEGER, p_root, mpi_tag_mesg, p_comm_glb, p_err) 
          IF (numelm > 0) THEN
-            CALL mpi_send (nhru_bsn, numelm, MPI_INTEGER, p_address_master, mpi_tag_data, p_comm_glb, p_err) 
+            call mpi_send (nhru_bsn, numelm, MPI_INTEGER, p_root, mpi_tag_data, p_comm_glb, p_err) 
          ENDIF
 #endif
       ENDIF
@@ -82,7 +86,7 @@ CONTAINS
 
 #ifdef USEMPI
          DO iwork = 0, p_np_worker-1
-            CALL mpi_recv (mesg, 2, MPI_INTEGER, MPI_ANY_SOURCE, &
+            call mpi_recv (mesg, 2, MPI_INTEGER, MPI_ANY_SOURCE, &
                mpi_tag_mesg, p_comm_glb, p_stat, p_err)
 
             isrc  = mesg(1)
@@ -90,7 +94,7 @@ CONTAINS
             IF (ndata > 0) THEN
                allocate (rbuff (ndata))
 
-               CALL mpi_recv (rbuff, ndata, MPI_INTEGER, isrc, &
+               call mpi_recv (rbuff, ndata, MPI_INTEGER, isrc, &
                   mpi_tag_data, p_comm_glb, p_stat, p_err)
 
                nhru_bsn_glb(elm_data_address(p_itis_worker(isrc))%val) = rbuff
@@ -141,15 +145,15 @@ CONTAINS
          ENDDO
       ENDIF
 #ifdef USEMPI
-      CALL mpi_bcast (totalnumhru, 1, MPI_INTEGER, p_address_master, p_comm_glb, p_err)
+      CALL mpi_bcast (totalnumhru, 1, MPI_INTEGER, p_root, p_comm_glb, p_err)
 #endif
       
 #ifdef USEMPI
       IF (p_is_worker) THEN
          mesg = (/p_iam_glb, numhru/)
-         CALL mpi_send (mesg, 2, MPI_INTEGER, p_address_master, mpi_tag_mesg, p_comm_glb, p_err) 
+         call mpi_send (mesg, 2, MPI_INTEGER, p_root, mpi_tag_mesg, p_comm_glb, p_err) 
          IF (numhru > 0) THEN
-            CALL mpi_send (landhru%settyp, numhru, MPI_INTEGER, p_address_master, mpi_tag_data, p_comm_glb, p_err) 
+            call mpi_send (landhru%settyp, numhru, MPI_INTEGER, p_root, mpi_tag_data, p_comm_glb, p_err) 
          ENDIF
       ENDIF
 #endif
@@ -167,7 +171,7 @@ CONTAINS
 
 #ifdef USEMPI
          DO iwork = 0, p_np_worker-1
-            CALL mpi_recv (mesg, 2, MPI_INTEGER, MPI_ANY_SOURCE, &
+            call mpi_recv (mesg, 2, MPI_INTEGER, MPI_ANY_SOURCE, &
                mpi_tag_mesg, p_comm_glb, p_stat, p_err)
 
             isrc  = mesg(1)
@@ -175,7 +179,7 @@ CONTAINS
             IF (ndata > 0) THEN
                allocate (rbuff (ndata))
 
-               CALL mpi_recv (rbuff, ndata, MPI_INTEGER, isrc, &
+               call mpi_recv (rbuff, ndata, MPI_INTEGER, isrc, &
                   mpi_tag_data, p_comm_glb, p_stat, p_err)
                htype_hru(hru_data_address(p_itis_worker(isrc))%val) = rbuff
                
@@ -194,7 +198,7 @@ CONTAINS
       ENDIF
 
 #ifdef USEMPI
-      CALL mpi_bcast (totalnumhru, 1, MPI_INTEGER, p_address_master, p_comm_glb, p_err)
+      CALL mpi_bcast (totalnumhru, 1, MPI_INTEGER, p_root, p_comm_glb, p_err)
 #endif
 
    END SUBROUTINE hru_vector_init 
@@ -202,7 +206,7 @@ CONTAINS
    ! ----------
    SUBROUTINE hru_vector_final ()
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
       IF (allocated(hru_data_address))   deallocate (hru_data_address)
       IF (allocated(eindx_hru)) deallocate (eindx_hru)

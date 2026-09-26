@@ -1,57 +1,56 @@
 #include <define.h>
 
 MODULE MOD_RegionClip
-!-----------------------------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    This module includes subroutines to clip surface data from an existing data
-!    in a larger region.
-!
-!    Please use namelist variable "USE_srfdata_from_larger_region" to call these subroutines.
-!
-! Created by Shupeng Zhang, May 2023
-!-----------------------------------------------------------------------------------------
-
+   !-----------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    This module includes subroutines to clip surface data from an existing data
+   !    in a larger region.
+   !
+   !    Please use namelist variable "USE_srfdata_from_larger_region" to call these subroutines.
+   !
+   ! Created by Shupeng Zhang, May 2023
+   !-----------------------------------------------------------------------------------------
 CONTAINS
 
    ! ----- region clip -----
    SUBROUTINE srfdata_region_clip (dir_landdata_in, dir_landdata_out)
 
-   USE MOD_SPMD_Task
-   USE MOD_Namelist
-   USE MOD_Utils
-   USE MOD_Pixel
-   USE MOD_Block
-   USE MOD_NetCDFSerial
+      USE MOD_SPMD_Task
+      USE MOD_Namelist
+      USE MOD_Utils
+      USE MOD_Pixel
+      USE MOD_Block
+      USE MOD_NetCDFSerial
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   character(len=*), intent(in) :: dir_landdata_in, dir_landdata_out
+      CHARACTER(len=*), intent(in) :: dir_landdata_in, dir_landdata_out
 
-   ! Local Variables
-   real(r8) :: edges, edgen, edgew, edgee
-   character(len=256) :: file_in, file_out, fileblock
-   integer :: iproc, iblk, jblk, ie, ipxl, ilon, ilat, i1
-   integer :: nelm_in, nelm_out
-   integer,   allocatable :: nelm_blk(:,:), IOproc(:,:)
-   integer*8, allocatable :: elmindex(:)
-   integer,   allocatable :: elmnpxl(:), elmpixels(:,:,:)
+      ! Local Variables
+      REAL(r8) :: edges, edgen, edgew, edgee
+      CHARACTER(len=256) :: file_in, file_out, fileblock
+      INTEGER :: iproc, iblk, jblk, ie, ipxl, ilon, ilat, i1
+      INTEGER :: nelm_in, nelm_out
+      INTEGER,   allocatable :: nelm_blk(:,:), IOproc(:,:)
+      INTEGER*8, allocatable :: elmindex(:)
+      INTEGER,   allocatable :: elmnpxl(:), elmpixels(:,:,:)
 
-   logical, allocatable :: elmmask  (:)
-   logical, allocatable :: patchmask(:)
+      LOGICAL, allocatable :: elmmask  (:)
+      LOGICAL, allocatable :: patchmask(:)
 #ifdef CATCHMENT
-   logical, allocatable :: hrumask  (:)
+      LOGICAL, allocatable :: hrumask  (:)
 #endif
 #if (defined LULC_IGBP_PFT || defined LULC_IGBP_PC)
-   logical, allocatable :: pftmask  (:)
+      LOGICAL, allocatable :: pftmask  (:)
 #endif
 
-   integer :: month, YY, itime, Julian_day, nsl
-   integer :: start_year, end_year
-   character(len=1) :: c1
-   character(len=2) :: c2, cx
-   character(len=3) :: c3
-   character(len=4) :: cyear
+      INTEGER :: month, YY, itime, Julian_day, nsl
+      integer :: start_year, end_year
+      CHARACTER(len=1) :: c1
+      CHARACTER(len=2) :: c2, cx
+      CHARACTER(len=3) :: c3
+      CHARACTER(len=4) :: cyear
 
 
       IF (p_is_master) THEN
@@ -79,7 +78,7 @@ CONTAINS
       CALL normalize_longitude (edgew)
       CALL normalize_longitude (edgee)
 
-      CALL pixel%load_from_file  (dir_landdata_in)
+      call pixel%load_from_file  (dir_landdata_in)
 
       file_in = trim(dir_landdata_in) // '/block.nc'
       CALL ncio_read_bcast_serial (file_in, 'lat_s', gblock%lat_s)
@@ -115,7 +114,7 @@ CONTAINS
       iproc = -1
       DO jblk = 1, gblock%nyblk
          IF ((gblock%lat_s(jblk) >= edgen) .or. (gblock%lat_n(jblk) <= edges)) THEN
-            CYCLE
+            cycle
          ENDIF
 
          DO iblk = 1, gblock%nxblk
@@ -138,9 +137,9 @@ CONTAINS
          ENDDO
       ENDDO
 
-      WHERE (IOproc /= p_iam_glb)
+      where (IOproc /= p_iam_glb)
          nelm_blk = 0
-      END WHERE
+      END where
 
       DO jblk = 1, gblock%nyblk
          DO iblk = 1, gblock%nxblk
@@ -169,9 +168,9 @@ CONTAINS
 
                         elmmask(ie) = .true.
 
-                        EXIT
+                        exit
                      ELSE
-                        CYCLE
+                        cycle
                      ENDIF
                   ENDDO
                ENDDO
@@ -544,25 +543,25 @@ CONTAINS
    ! ----- pixelset clip -----
    SUBROUTINE clip_pixelset (dir_landdata_in, psetname, iblk, jblk, elmmask, elmindex, psetmask)
 
-   USE MOD_NetCDFSerial
-   USE MOD_Block
+      USE MOD_NetCDFSerial
+      USE MOD_Block
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   character(len=*), intent(in) :: dir_landdata_in
-   character(len=*), intent(in) :: psetname
-   integer, intent(in) :: iblk, jblk
-   logical, intent(in) :: elmmask (:)
+      CHARACTER(len=*), intent(in) :: dir_landdata_in
+      CHARACTER(len=*), intent(in) :: psetname
+      INTEGER, intent(in) :: iblk, jblk
+      LOGICAL, intent(in) :: elmmask (:)
 
-   integer*8, intent(in) :: elmindex(:)
+      INTEGER*8, intent(in) :: elmindex(:)
 
-   logical, allocatable, intent(out) :: psetmask (:)
+      LOGICAL, allocatable, intent(out) :: psetmask (:)
 
-   ! Local Variables
-   character(len=256) :: filename, fileblock
-   logical :: fexists
-   integer :: nset, ie, iset
-   integer*8, allocatable :: eindex_p(:)
+      ! Local Variables
+      CHARACTER(len=256) :: filename, fileblock
+      LOGICAL :: fexists
+      INTEGER :: nset, ie, iset
+      INTEGER*8, allocatable :: eindex_p(:)
 
       filename = trim(dir_landdata_in) // '/' // trim(psetname) // '/' // trim(psetname) // '.nc'
       CALL get_filename_block (filename, iblk, jblk, fileblock)
@@ -595,43 +594,43 @@ CONTAINS
    ! ----- vector clip -----
    SUBROUTINE clip_vector (file_in, file_out, iblk, jblk, varname, vecmask)
 
-   USE netcdf
-   USE MOD_NetCDFSerial
-   USE MOD_Block
-   IMPLICIT NONE
+      USE netcdf
+      USE MOD_NetCDFSerial
+      USE MOD_Block
+      IMPLICIT NONE
 
-   character(len=*), intent(in) :: file_in, file_out
-   character(len=*), intent(in) :: varname
-   integer, intent(in) :: iblk, jblk
-   logical, intent(in) :: vecmask(:)
+      CHARACTER(len=*), intent(in) :: file_in, file_out
+      CHARACTER(len=*), intent(in) :: varname
+      INTEGER, intent(in) :: iblk, jblk
+      LOGICAL, intent(in) :: vecmask(:)
 
-   ! Local Variables
-   character(len=256) :: input, output
-   integer :: ncidin,  ncidout
-   integer :: varidin, varidout
-   integer :: vlen_in, vlen_out, xtype, ndims, id, i1, i2
-   logical :: fexists, dim_exist
-   integer, allocatable :: dimids (:), dimlens (:)
-   character(len=256), allocatable :: dimnames (:)
+      ! Local Variables
+      CHARACTER(len=256) :: input, output
+      INTEGER :: ncidin,  ncidout
+      INTEGER :: varidin, varidout
+      INTEGER :: vlen_in, vlen_out, xtype, ndims, id, i1, i2
+      LOGICAL :: fexists, dim_exist
+      INTEGER, allocatable :: dimids (:), dimlens (:)
+      CHARACTER(len=256), allocatable :: dimnames (:)
 
-   integer, allocatable :: data_i4_in1 (:)
-   integer, allocatable :: data_i4_in2 (:,:)
-   integer, allocatable :: data_i4_in3 (:,:,:)
+      INTEGER, allocatable :: data_i4_in1 (:)
+      INTEGER, allocatable :: data_i4_in2 (:,:)
+      INTEGER, allocatable :: data_i4_in3 (:,:,:)
 
-   integer, allocatable :: data_i4_out1 (:)
-   integer, allocatable :: data_i4_out2 (:,:)
-   integer, allocatable :: data_i4_out3 (:,:,:)
-   
-   integer*8, allocatable :: data_i8_in1  (:)
-   integer*8, allocatable :: data_i8_out1 (:)
+      INTEGER, allocatable :: data_i4_out1 (:)
+      INTEGER, allocatable :: data_i4_out2 (:,:)
+      INTEGER, allocatable :: data_i4_out3 (:,:,:)
+      
+      INTEGER*8, allocatable :: data_i8_in1  (:)
+      INTEGER*8, allocatable :: data_i8_out1 (:)
 
-   real(r8), allocatable :: data_r8_in1 (:)
-   real(r8), allocatable :: data_r8_in2 (:,:)
-   real(r8), allocatable :: data_r8_in3 (:,:,:)
+      REAL(r8), allocatable :: data_r8_in1 (:)
+      REAL(r8), allocatable :: data_r8_in2 (:,:)
+      REAL(r8), allocatable :: data_r8_in3 (:,:,:)
 
-   real(r8), allocatable :: data_r8_out1 (:)
-   real(r8), allocatable :: data_r8_out2 (:,:)
-   real(r8), allocatable :: data_r8_out3 (:,:,:)
+      REAL(r8), allocatable :: data_r8_out1 (:)
+      REAL(r8), allocatable :: data_r8_out2 (:,:)
+      REAL(r8), allocatable :: data_r8_out3 (:,:,:)
 
       CALL get_filename_block (file_in,  iblk, jblk, input )
       CALL get_filename_block (file_out, iblk, jblk, output)
@@ -699,8 +698,8 @@ CONTAINS
       CALL nccheck( nf90_open (trim(input),  NF90_NOWRITE, ncidin)  )
       CALL nccheck( nf90_inq_varid (ncidin,  trim(varname), varidin ) )
 
-      SELECTCASE (ndims)
-      CASE (1)
+      select case (ndims)
+      case (1)
          IF (xtype == NF90_INT) THEN
             allocate (data_i4_in1 (vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_i4_in1) )
@@ -711,7 +710,7 @@ CONTAINS
 
             deallocate (data_i4_in1 )
             deallocate (data_i4_out1)
-         ELSEIF (xtype == NF90_INT64) THEN
+         elseif (xtype == NF90_INT64) THEN
             allocate (data_i8_in1 (vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_i8_in1) )
 
@@ -721,7 +720,7 @@ CONTAINS
 
             deallocate (data_i8_in1 )
             deallocate (data_i8_out1)
-         ELSEIF (xtype == NF90_DOUBLE) THEN
+         elseif (xtype == NF90_DOUBLE) THEN
             allocate (data_r8_in1 (vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_r8_in1) )
 
@@ -733,7 +732,7 @@ CONTAINS
             deallocate (data_r8_out1)
          ENDIF
 
-      CASE (2)
+      case (2)
          IF (xtype == NF90_INT) THEN
             allocate (data_i4_in2 (dimlens(1),vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_i4_in2) )
@@ -746,7 +745,7 @@ CONTAINS
 
             deallocate (data_i4_in2 )
             deallocate (data_i4_out2)
-         ELSEIF (xtype == NF90_DOUBLE) THEN
+         elseif (xtype == NF90_DOUBLE) THEN
             allocate (data_r8_in2 (dimlens(1),vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_r8_in2) )
 
@@ -760,7 +759,7 @@ CONTAINS
             deallocate (data_r8_out2)
          ENDIF
 
-      CASE (3)
+      case (3)
          IF (xtype == NF90_INT) THEN
             allocate (data_i4_in3 (dimlens(1),dimlens(2),vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_i4_in3) )
@@ -775,7 +774,7 @@ CONTAINS
 
             deallocate (data_i4_in3 )
             deallocate (data_i4_out3)
-         ELSEIF (xtype == NF90_DOUBLE) THEN
+         elseif (xtype == NF90_DOUBLE) THEN
             allocate (data_r8_in3 (dimlens(1),dimlens(2),vlen_in))
             CALL nccheck( nf90_get_var (ncidin,  varidin , data_r8_in3) )
 
@@ -791,13 +790,13 @@ CONTAINS
             deallocate (data_r8_out3)
          ENDIF
 
-      CASE default
+      case default
          write(*,*) 'Warning: there is no case for variable: ', trim(varname)
-      ENDSELECT
+      END select
 
       CALL nccheck( nf90_close (ncidin)  )
       CALL nccheck( nf90_close (ncidout) )
 
-   END SUBROUTINE clip_vector
+   END subroutine clip_vector
 
 END MODULE MOD_RegionClip

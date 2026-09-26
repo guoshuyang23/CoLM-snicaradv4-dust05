@@ -2,24 +2,24 @@
 
 MODULE MOD_LandPatch
 
-!------------------------------------------------------------------------------------
-! DESCRIPTION:
-!
-!    Build pixelset "landpatch".
-!
-!    In CoLM, the global/regional area is divided into a hierarchical structure:
-!    1. If GRIDBASED or UNSTRUCTURED is defined, it is
-!       ELEMENT >>> PATCH
-!    2. If CATCHMENT is defined, it is
-!       ELEMENT >>> HRU >>> PATCH
-!    If Plant Function Type classification is used, PATCH is further divided into PFT.
-!    If Plant Community classification is used,     PATCH is further divided into PC.
-!
-!    "landpatch" refers to pixelset PATCH.
-!
-! Created by Shupeng Zhang, May 2023
-!    porting codes from Hua Yuan's OpenMP version to MPI parallel version.
-!------------------------------------------------------------------------------------
+   !------------------------------------------------------------------------------------
+   ! DESCRIPTION:
+   !
+   !    Build pixelset "landpatch".
+   !
+   !    In CoLM, the global/regional area is divided into a hierarchical structure:
+   !    1. If GRIDBASED or UNSTRUCTURED is defined, it is
+   !       ELEMENT >>> PATCH
+   !    2. If CATCHMENT is defined, it is
+   !       ELEMENT >>> HRU >>> PATCH
+   !    If Plant Function Type classification is used, PATCH is further divided into PFT.
+   !    If Plant Community classification is used,     PATCH is further divided into PC.
+   !
+   !    "landpatch" refers to pixelset PATCH.
+   !
+   ! Created by Shupeng Zhang, May 2023
+   !    porting codes from Hua Yuan's OpenMP version to MPI parallel version.
+   !------------------------------------------------------------------------------------
 
    USE MOD_Precision
    USE MOD_Grid
@@ -32,16 +32,16 @@ MODULE MOD_LandPatch
    IMPLICIT NONE
 
    ! ---- Instance ----
-   integer :: numpatch
-   type(grid_type)     :: gpatch
-   type(pixelset_type) :: landpatch
+   INTEGER :: numpatch
+   TYPE(grid_type)     :: gpatch
+   TYPE(pixelset_type) :: landpatch
 
-   type(subset_type)   :: elm_patch
-   type(superset_type) :: patch2elm
+   TYPE(subset_type)   :: elm_patch
+   TYPE(superset_type) :: patch2elm
 
 #ifdef CATCHMENT
-   type(subset_type)   :: hru_patch
-   type(superset_type) :: patch2hru
+   TYPE(subset_type)   :: hru_patch
+   TYPE(superset_type) :: patch2hru
 #endif
 
 
@@ -50,37 +50,36 @@ CONTAINS
    ! -------------------------------
    SUBROUTINE landpatch_build (lc_year)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Utils
-   USE MOD_UserDefFun
-   USE MOD_Grid
-   USE MOD_DataType
-   USE MOD_Mesh
-   USE MOD_LandElm
+      USE MOD_Precision
+      USE MOD_SPMD_Task
+      USE MOD_Utils
+      USE MOD_Grid
+      USE MOD_DataType
+      USE MOD_Mesh
+      USE MOD_LandElm
 #ifdef CATCHMENT
-   USE MOD_LandHRU
+      USE MOD_LandHRU
 #endif
-   USE MOD_Namelist
-   USE MOD_NetCDFBlock
-   USE MOD_AggregationRequestData
+      USE MOD_Namelist
+      USE MOD_NetCDFBlock
+      USE MOD_AggregationRequestData
 
-   IMPLICIT NONE
+      IMPLICIT NONE
 
-   integer, intent(in) :: lc_year
-   ! Local Variables
-   character(len=256) :: file_patch
-   character(len=255) :: cyear
-   type (block_data_int32_2d) :: patchdata
-   integer :: iloc, npxl, ipxl, numset
-   integer :: ie, iset, ipxstt, ipxend
-   integer,   allocatable :: types(:), order(:), ibuff(:)
-   integer*8, allocatable :: eindex_tmp(:)
-   integer,   allocatable :: settyp_tmp(:), ipxstt_tmp(:), ipxend_tmp(:), ielm_tmp(:)
-   logical,   allocatable :: msk(:)
-   integer :: npatch_glb
-   integer :: dominant_type
-   integer, allocatable :: npxl_types (:)
+      INTEGER, intent(in) :: lc_year
+      ! Local Variables
+      CHARACTER(len=256) :: file_patch
+      CHARACTER(len=255) :: cyear
+      TYPE (block_data_int32_2d) :: patchdata
+      INTEGER :: iloc, npxl, ipxl, numset
+      INTEGER :: ie, iset, ipxstt, ipxend
+      INTEGER,   allocatable :: types(:), order(:), ibuff(:)
+      INTEGER*8, allocatable :: eindex_tmp(:)
+      INTEGER,   allocatable :: settyp_tmp(:), ipxstt_tmp(:), ipxend_tmp(:), ielm_tmp(:)
+      LOGICAL,   allocatable :: msk(:)
+      INTEGER :: npatch_glb
+      INTEGER :: dominant_type
+      INTEGER, allocatable :: npxl_types (:)
 
       write(cyear,'(i4.4)') lc_year
       IF (p_is_master) THEN
@@ -88,34 +87,37 @@ CONTAINS
       ENDIF
 
 #ifdef SinglePoint
-      IF (USE_SITE_landtype) THEN
-
-         numpatch = 1
-
-         allocate (landpatch%eindex (numpatch))
-         allocate (landpatch%ipxstt (numpatch))
-         allocate (landpatch%ipxend (numpatch))
-         allocate (landpatch%settyp (numpatch))
-         allocate (landpatch%ielm   (numpatch))
-
-         landpatch%eindex(:) = 1
-         landpatch%ielm  (:) = 1
-         landpatch%ipxstt(:) = 1
-         landpatch%ipxend(:) = 1
-         landpatch%settyp(:) = SITE_landtype
-
-         landpatch%nset = numpatch
-         CALL landpatch%set_vecgs
-
+#ifdef CROP
+      IF ((SITE_landtype == CROPLAND) .and. USE_SITE_pctcrop) THEN
          RETURN
-
       ENDIF
+#endif
+
+      numpatch = 1
+
+      allocate (landpatch%eindex (numpatch))
+      allocate (landpatch%ipxstt (numpatch))
+      allocate (landpatch%ipxend (numpatch))
+      allocate (landpatch%settyp (numpatch))
+      allocate (landpatch%ielm   (numpatch))
+
+      landpatch%eindex(:) = 1
+      landpatch%ielm  (:) = 1
+      landpatch%ipxstt(:) = 1
+      landpatch%ipxend(:) = 1
+      landpatch%settyp(:) = SITE_landtype
+
+      landpatch%nset = numpatch
+      CALL landpatch%set_vecgs
+
+      RETURN
 #endif
 
 #ifdef USEMPI
       CALL mpi_barrier (p_comm_glb, p_err)
 #endif
 
+#ifndef SinglePoint
       IF (p_is_io) THEN
          CALL allocate_block_data (gpatch, patchdata)
 
@@ -123,7 +125,7 @@ CONTAINS
          ! add parameter input for time year
          file_patch = trim(DEF_dir_rawdata)//'landtypes/landtype-igbp-modis-'//trim(cyear)//'.nc'
 #else
-         !TODO: need usgs land cover type data
+         !TODO: need usgs land cover TYPE data
          file_patch = trim(DEF_dir_rawdata) //'/landtypes/landtype_usgs_update.nc'
 #endif
          CALL ncio_read_block (file_patch, 'landtype', gpatch, patchdata)
@@ -132,6 +134,7 @@ CONTAINS
          CALL aggregation_data_daemon (gpatch, data_i4_2d_in1 = patchdata)
 #endif
       ENDIF
+#endif
 
       IF (p_is_worker) THEN
 
@@ -166,6 +169,7 @@ CONTAINS
 
             allocate (types (ipxstt:ipxend))
 
+#ifndef SinglePoint
 #ifdef CATCHMENT
             CALL aggregation_request_data (landhru, iset, gpatch, zip = .false., &
 #else
@@ -176,9 +180,8 @@ CONTAINS
 
             types(:) = ibuff
             deallocate (ibuff)
-
-#ifdef SinglePoint
-            SITE_landtype = types(1) 
+#else
+            types(:) = SITE_landtype
 #endif
 
 #ifdef CATCHMENT
@@ -191,7 +194,7 @@ CONTAINS
             END WHERE
             WHERE (types == 11)
                types = 10
-            END WHERE
+            END WHERE 
 #endif
 
             IF ((DEF_USE_PFT .and. (.not. DEF_SOLO_PFT)) .or. DEF_FAST_PC) THEN
@@ -222,7 +225,7 @@ CONTAINS
                ENDDO
 
                IF (any(types > 0)) THEN
-                  iloc = findloc_ud(types > 0) + ipxstt - 1
+                  iloc = findloc(types > 0, .true., dim=1) + ipxstt - 1
                   dominant_type = maxloc(npxl_types(1:), dim=1)
                   types(iloc:ipxend) = dominant_type
                ENDIF
@@ -324,13 +327,13 @@ CONTAINS
    ! -----
    SUBROUTINE write_patchfrac (dir_landdata, lc_year)
 
-   USE MOD_Namelist
-   USE MOD_NetCDFVector
-   IMPLICIT NONE
+      USE MOD_Namelist
+      USE MOD_NetCDFVector
+      IMPLICIT NONE
 
-   integer, intent(in) :: lc_year
-   character(len=*), intent(in) :: dir_landdata
-   character(len=256) :: lndname, cyear
+      INTEGER, intent(in) :: lc_year
+      CHARACTER(LEN=*), intent(in) :: dir_landdata
+      CHARACTER(len=256) :: lndname, cyear
 
       write(cyear,'(i4.4)') lc_year
       CALL system('mkdir -p ' // trim(dir_landdata) // '/landpatch/' // trim(cyear))
@@ -338,13 +341,13 @@ CONTAINS
       lndname = trim(dir_landdata)//'/landpatch/'//trim(cyear)//'/patchfrac_elm.nc'
       CALL ncio_create_file_vector (lndname, landpatch)
       CALL ncio_define_dimension_vector (lndname, landpatch, 'patch')
-      CALL ncio_write_vector (lndname, 'patchfrac_elm', 'patch', landpatch, elm_patch%subfrc, DEF_Srfdata_CompressLevel)
+      CALL ncio_write_vector (lndname, 'patchfrac_elm', 'patch', landpatch, elm_patch%subfrc, 1)
 
 #ifdef CATCHMENT
       lndname = trim(dir_landdata)//'/landpatch/'//trim(cyear)//'/patchfrac_hru.nc'
       CALL ncio_create_file_vector (lndname, landpatch)
       CALL ncio_define_dimension_vector (lndname, landpatch, 'patch')
-      CALL ncio_write_vector (lndname, 'patchfrac_hru', 'patch', landpatch, hru_patch%subfrc, DEF_Srfdata_CompressLevel)
+      CALL ncio_write_vector (lndname, 'patchfrac_hru', 'patch', landpatch, hru_patch%subfrc, 1)
 #endif
 
    END SUBROUTINE write_patchfrac

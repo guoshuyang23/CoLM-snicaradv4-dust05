@@ -1,6 +1,6 @@
 #include <define.h>
 
-MODULE MOD_5x5DataReadin
+module MOD_5x5DataReadin
 
    !-----------------------------------------------------------------------
    ! DESCRIPTION:
@@ -26,44 +26,44 @@ MODULE MOD_5x5DataReadin
    !-----------------------------------------------------------------------
 
    USE MOD_NetCDFSerial, only : nccheck
-   IMPLICIT NONE
+   implicit none
 
-   integer, parameter :: N_PFT_modis = 16
+   INTEGER, parameter :: N_PFT_modis = 16
 
-   INTERFACE read_5x5_data
+   interface read_5x5_data
       MODULE procedure read_5x5_data_int32
       MODULE procedure read_5x5_data_real8
-   END INTERFACE read_5x5_data
+   END interface read_5x5_data
 
    PUBLIC :: read_5x5_data_pft
    PUBLIC :: read_5x5_data_time
    PUBLIC :: read_5x5_data_pft_time
 
-CONTAINS
+contains
 
    ! -----
-   SUBROUTINE this_block_and_move_to_next ( &
+   subroutine this_block_and_move_to_next ( &
          dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
          ibox, jbox, ibox0, i0, i1, j0, j1, il0, il1, jl0, jl1, &
          file_5x5)
 
-   USE MOD_Grid
-   IMPLICIT NONE
+      use MOD_Grid
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
 
-   integer, intent(in)    :: nxbox, nybox, nxglb
-   integer, intent(in)    :: isouth, inorth, iwest, ieast
-   integer, intent(inout) :: ibox, jbox, ibox0
-   integer, intent(out)   :: i0,  i1,  j0,  j1
-   integer, intent(out)   :: il0, il1, jl0, jl1
+      integer, intent(in)    :: nxbox, nybox, nxglb
+      integer, intent(in)    :: isouth, inorth, iwest, ieast
+      INTEGER, intent(inout) :: ibox, jbox, ibox0
+      integer, intent(out)   :: i0,  i1,  j0,  j1
+      integer, intent(out)   :: il0, il1, jl0, jl1
 
-   character (len=*), intent(out) :: file_5x5
+      character (len=*), intent(out) :: file_5x5
 
-   ! Local variables
-   integer :: xdsp, ydsp
-   character(len=4) :: str
+      ! Local variables
+      integer :: xdsp, ydsp
+      character(len=4) :: str
 
       xdsp = (ibox-1) * nxbox
       ydsp = (jbox-1) * nybox
@@ -73,24 +73,24 @@ CONTAINS
       jl0 = j0 + ydsp - inorth + 1
       jl1 = j1 + ydsp - inorth + 1
 
-      IF (ieast >= iwest) THEN
+      if (ieast >= iwest) then
          i0 = max(iwest-xdsp, 1)
          i1 = min(ieast-xdsp, nxbox)
          il0 = i0 + xdsp - iwest + 1
          il1 = i1 + xdsp - iwest + 1
-      ELSE
-         IF (iwest <= xdsp+nxbox) THEN
+      else
+         if (iwest <= xdsp+nxbox) then
             i0 = max(iwest-xdsp, 1)
             i1 = nxbox
             il0 = i0 + xdsp - iwest + 1
             il1 = i1 + xdsp - iwest + 1
-         ELSE
+         else
             i0 = 1
             i1 = min(ieast-xdsp, nxbox)
             il0 = i0 + xdsp + nxglb - iwest + 1
             il1 = i1 + xdsp + nxglb - iwest + 1
-         ENDIF
-      ENDIF
+         end if
+      end if
 
       file_5x5 = trim(dir_5x5) // '/RG'
       write(str, '(I4)') (19-jbox)*5
@@ -103,44 +103,44 @@ CONTAINS
       file_5x5 = trim(file_5x5) // '_' // trim(adjustl(str))
       file_5x5 = trim(file_5x5) // '.' // trim(sfx) // '.nc'
 
-      IF ((ieast >= xdsp + 1) .and. (ieast <= xdsp + nxbox)) THEN
-         IF (isouth <= ydsp + nybox) THEN
+      if ((ieast >= xdsp + 1) .and. (ieast <= xdsp + nxbox)) then
+         if (isouth <= ydsp + nybox) then
             jbox = -1
-         ELSE
+         else
             ibox = ibox0
             jbox = jbox + 1
-         ENDIF
-      ELSE
+         end if
+      else
          ibox = mod(ibox, nxglb/nxbox) + 1
-      ENDIF
+      end if
 
-   END SUBROUTINE this_block_and_move_to_next
+   end subroutine this_block_and_move_to_next
 
    ! -----
-   SUBROUTINE read_5x5_data_int32 (dir_5x5, sfx, grid, dataname, rdata)
+   subroutine read_5x5_data_int32 (dir_5x5, sfx, grid, dataname, rdata)
 
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE netcdf
-   IMPLICIT NONE
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      use netcdf
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
-   type (grid_type),  intent(in) :: grid
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
+      type (grid_type),  intent(in) :: grid
 
-   character (len=*), intent(in) :: dataname
-   type (block_data_int32_2d), intent(inout) :: rdata
+      character (len=*), intent(in) :: dataname
+      type (block_data_int32_2d), intent(inout) :: rdata
 
-   ! Local variables
-   integer :: nxbox, nybox, nxglb, nyglb
-   integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
-   integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
-   character(len=256) :: file_5x5
-   integer :: ncid, varid
-   integer, allocatable :: dcache(:,:)
-   logical :: fexists
+      ! Local variables
+      integer :: nxbox, nybox, nxglb, nyglb
+      integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
+      integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
+      character(len=256) :: file_5x5
+      INTEGER :: ncid, varid
+      integer, allocatable :: dcache(:,:)
+      logical :: fexists
 
       nxglb = grid%nlon
       nyglb = grid%nlat
@@ -148,13 +148,13 @@ CONTAINS
       nxbox = nxglb / 360 * 5
       nybox = nyglb / 180 * 5
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
          DO iblkme = 1, gblock%nblkme
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
-            IF (grid%xcnt(iblk) == 0) CYCLE
-            IF (grid%ycnt(jblk) == 0) CYCLE
+            IF (grid%xcnt(iblk) == 0) cycle
+            IF (grid%ycnt(jblk) == 0) cycle
 
             rdata%blk(iblk,jblk)%val(:,:) = 0
 
@@ -163,13 +163,13 @@ CONTAINS
 
             iwest = grid%xdsp(iblk) + 1
             ieast = grid%xdsp(iblk) + grid%xcnt(iblk)
-            IF (ieast > nxglb) ieast = ieast - nxglb
+            if (ieast > nxglb) ieast = ieast - nxglb
 
             ibox = grid%xdsp(iblk)/nxbox + 1
             jbox = grid%ydsp(jblk)/nybox + 1
             ibox0 = ibox
 
-            DO WHILE (.true.)
+            do while (.true.)
 
                CALL this_block_and_move_to_next ( &
                   dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
@@ -177,7 +177,7 @@ CONTAINS
                   file_5x5)
 
                inquire(file=file_5x5, exist=fexists)
-               IF (fexists) THEN
+               if (fexists) then
                   allocate (dcache (i1-i0+1,j1-j0+1))
 
                   CALL nccheck( nf90_open(trim(file_5x5), NF90_NOWRITE, ncid) )
@@ -188,44 +188,44 @@ CONTAINS
                   rdata%blk(iblk,jblk)%val(il0:il1,jl0:jl1) = dcache
 
                   deallocate (dcache)
-               ENDIF
+               end if
 
-               IF (jbox == -1) EXIT
+               IF (jbox == -1) exit
 
-            ENDDO
+            end do
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE read_5x5_data_int32
+   end subroutine read_5x5_data_int32
 
    ! -----
-   SUBROUTINE read_5x5_data_real8 (dir_5x5, sfx, grid, dataname, rdata)
+   subroutine read_5x5_data_real8 (dir_5x5, sfx, grid, dataname, rdata)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE netcdf
-   IMPLICIT NONE
+      USE MOD_Precision
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      use netcdf
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
-   type (grid_type),  intent(in) :: grid
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
+      type (grid_type),  intent(in) :: grid
 
-   character (len=*), intent(in) :: dataname
-   type (block_data_real8_2d), intent(inout) :: rdata
+      character (len=*), intent(in) :: dataname
+      type (block_data_real8_2d), intent(inout) :: rdata
 
-   ! Local variables
-   integer :: nxbox, nybox, nxglb, nyglb
-   integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
-   integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
-   character(len=256) :: file_5x5
-   integer :: ncid, varid
-   real(r8), allocatable :: dcache(:,:)
-   logical :: fexists
+      ! Local variables
+      integer :: nxbox, nybox, nxglb, nyglb
+      integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
+      integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
+      character(len=256) :: file_5x5
+      INTEGER :: ncid, varid
+      REAL(r8), allocatable :: dcache(:,:)
+      logical :: fexists
 
       nxglb = grid%nlon
       nyglb = grid%nlat
@@ -233,13 +233,13 @@ CONTAINS
       nxbox = nxglb / 360 * 5
       nybox = nyglb / 180 * 5
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
          DO iblkme = 1, gblock%nblkme
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
-            IF (grid%xcnt(iblk) == 0) CYCLE
-            IF (grid%ycnt(jblk) == 0) CYCLE
+            IF (grid%xcnt(iblk) == 0) cycle
+            IF (grid%ycnt(jblk) == 0) cycle
 
             rdata%blk(iblk,jblk)%val(:,:) = 0
 
@@ -248,13 +248,13 @@ CONTAINS
 
             iwest = grid%xdsp(iblk) + 1
             ieast = grid%xdsp(iblk) + grid%xcnt(iblk)
-            IF (ieast > nxglb) ieast = ieast - nxglb
+            if (ieast > nxglb) ieast = ieast - nxglb
 
             ibox = grid%xdsp(iblk)/nxbox + 1
             jbox = grid%ydsp(jblk)/nybox + 1
             ibox0 = ibox
 
-            DO WHILE (.true.)
+            do while (.true.)
 
                CALL this_block_and_move_to_next ( &
                   dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
@@ -262,7 +262,7 @@ CONTAINS
                   file_5x5)
 
                inquire(file=file_5x5, exist=fexists)
-               IF (fexists) THEN
+               if (fexists) then
                   allocate (dcache (i1-i0+1,j1-j0+1))
 
                   CALL nccheck( nf90_open(trim(file_5x5), NF90_NOWRITE, ncid) )
@@ -273,45 +273,45 @@ CONTAINS
                   rdata%blk(iblk,jblk)%val(il0:il1,jl0:jl1) = dcache
 
                   deallocate(dcache)
-               ENDIF
+               end if
 
-               IF (jbox == -1) EXIT
+               IF (jbox == -1) exit
 
-            ENDDO
+            end do
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE read_5x5_data_real8
+   end subroutine read_5x5_data_real8
 
    ! -----
-   SUBROUTINE read_5x5_data_pft (dir_5x5, sfx, grid, dataname, rdata)
+   subroutine read_5x5_data_pft (dir_5x5, sfx, grid, dataname, rdata)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE netcdf
-   IMPLICIT NONE
+      USE MOD_Precision
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      use netcdf
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
-   type (grid_type),  intent(in) :: grid
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
+      type (grid_type),  intent(in) :: grid
 
-   character (len=*), intent(in) :: dataname
-   type (block_data_real8_3d), intent(inout) :: rdata
+      character (len=*), intent(in) :: dataname
+      type (block_data_real8_3d), intent(inout) :: rdata
 
-   ! Local variables
-   integer :: nxbox, nybox, nxglb, nyglb
-   integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
-   integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
-   character(len=256) :: file_5x5
-   integer :: ncid, varid
-   real(r8), allocatable :: dcache(:,:,:)
-   logical :: fexists
-   integer :: ipft
+      ! Local variables
+      integer :: nxbox, nybox, nxglb, nyglb
+      integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
+      integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
+      character(len=256) :: file_5x5
+      INTEGER :: ncid, varid
+      REAL(r8), allocatable :: dcache(:,:,:)
+      logical :: fexists
+      INTEGER :: ipft
 
       nxglb = grid%nlon
       nyglb = grid%nlat
@@ -319,13 +319,13 @@ CONTAINS
       nxbox = nxglb / 360 * 5
       nybox = nyglb / 180 * 5
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
          DO iblkme = 1, gblock%nblkme
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
-            IF (grid%xcnt(iblk) == 0) CYCLE
-            IF (grid%ycnt(jblk) == 0) CYCLE
+            IF (grid%xcnt(iblk) == 0) cycle
+            IF (grid%ycnt(jblk) == 0) cycle
 
             rdata%blk(iblk,jblk)%val(:,:,:) = 0
 
@@ -334,13 +334,13 @@ CONTAINS
 
             iwest = grid%xdsp(iblk) + 1
             ieast = grid%xdsp(iblk) + grid%xcnt(iblk)
-            IF (ieast > nxglb) ieast = ieast - nxglb
+            if (ieast > nxglb) ieast = ieast - nxglb
 
             ibox = grid%xdsp(iblk)/nxbox + 1
             jbox = grid%ydsp(jblk)/nybox + 1
             ibox0 = ibox
 
-            DO WHILE (.true.)
+            do while (.true.)
 
                CALL this_block_and_move_to_next ( &
                   dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
@@ -348,7 +348,7 @@ CONTAINS
                   file_5x5)
 
                inquire(file=file_5x5, exist=fexists)
-               IF (fexists) THEN
+               if (fexists) then
                   allocate (dcache (i1-i0+1,j1-j0+1,0:N_PFT_modis-1))
 
                   CALL nccheck( nf90_open(trim(file_5x5), NF90_NOWRITE, ncid) )
@@ -362,45 +362,45 @@ CONTAINS
                   ENDDO
 
                   deallocate (dcache)
-               ENDIF
+               end if
 
-               IF (jbox == -1) EXIT
+               IF (jbox == -1) exit
 
-            ENDDO
+            end do
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE read_5x5_data_pft
+   end subroutine read_5x5_data_pft
 
    ! -----
-   SUBROUTINE read_5x5_data_time (dir_5x5, sfx, grid, dataname, time, rdata)
+   subroutine read_5x5_data_time (dir_5x5, sfx, grid, dataname, time, rdata)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE netcdf
-   IMPLICIT NONE
+      USE MOD_Precision
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      use netcdf
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
-   type (grid_type),  intent(in) :: grid
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
+      type (grid_type),  intent(in) :: grid
 
-   character (len=*), intent(in) :: dataname
-   integer, intent(in) :: time
-   type (block_data_real8_2d), intent(inout) :: rdata
+      character (len=*), intent(in) :: dataname
+      integer, intent(in) :: time
+      type (block_data_real8_2d), intent(inout) :: rdata
 
-   ! Local variables
-   integer :: nxbox, nybox, nxglb, nyglb
-   integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
-   integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
-   character(len=256) :: file_5x5
-   integer :: ncid, varid
-   real(r8), allocatable :: dcache(:,:)
-   logical :: fexists
+      ! Local variables
+      integer :: nxbox, nybox, nxglb, nyglb
+      integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
+      integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
+      character(len=256) :: file_5x5
+      INTEGER :: ncid, varid
+      REAL(r8), allocatable :: dcache(:,:)
+      logical :: fexists
 
       nxglb = grid%nlon
       nyglb = grid%nlat
@@ -408,13 +408,13 @@ CONTAINS
       nxbox = nxglb / 360 * 5
       nybox = nyglb / 180 * 5
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
          DO iblkme = 1, gblock%nblkme
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
-            IF (grid%xcnt(iblk) == 0) CYCLE
-            IF (grid%ycnt(jblk) == 0) CYCLE
+            IF (grid%xcnt(iblk) == 0) cycle
+            IF (grid%ycnt(jblk) == 0) cycle
 
             rdata%blk(iblk,jblk)%val(:,:) = 0
 
@@ -423,13 +423,13 @@ CONTAINS
 
             iwest = grid%xdsp(iblk) + 1
             ieast = grid%xdsp(iblk) + grid%xcnt(iblk)
-            IF (ieast > nxglb) ieast = ieast - nxglb
+            if (ieast > nxglb) ieast = ieast - nxglb
 
             ibox = grid%xdsp(iblk)/nxbox + 1
             jbox = grid%ydsp(jblk)/nybox + 1
             ibox0 = ibox
 
-            DO WHILE (.true.)
+            do while (.true.)
 
                CALL this_block_and_move_to_next ( &
                   dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
@@ -437,7 +437,7 @@ CONTAINS
                   file_5x5)
 
                inquire(file=file_5x5, exist=fexists)
-               IF (fexists) THEN
+               if (fexists) then
                   allocate (dcache (i1-i0+1,j1-j0+1))
 
                   CALL nccheck( nf90_open(trim(file_5x5), NF90_NOWRITE, ncid) )
@@ -449,46 +449,46 @@ CONTAINS
                   rdata%blk(iblk,jblk)%val(il0:il1,jl0:jl1) = dcache
 
                   deallocate (dcache)
-               ENDIF
+               end if
 
-               IF (jbox == -1) EXIT
+               IF (jbox == -1) exit
 
-            ENDDO
+            end do
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE read_5x5_data_time
+   end subroutine read_5x5_data_time
 
    ! -----
-   SUBROUTINE read_5x5_data_pft_time (dir_5x5, sfx, grid, dataname, time, rdata)
+   subroutine read_5x5_data_pft_time (dir_5x5, sfx, grid, dataname, time, rdata)
 
-   USE MOD_Precision
-   USE MOD_SPMD_Task
-   USE MOD_Block
-   USE MOD_Grid
-   USE MOD_DataType
-   USE netcdf
-   IMPLICIT NONE
+      USE MOD_Precision
+      use MOD_SPMD_Task
+      use MOD_Block
+      use MOD_Grid
+      use MOD_DataType
+      use netcdf
+      implicit none
 
-   character (len=*), intent(in) :: dir_5x5
-   character (len=*), intent(in) :: sfx
-   type (grid_type),  intent(in) :: grid
+      character (len=*), intent(in) :: dir_5x5
+      character (len=*), intent(in) :: sfx
+      type (grid_type),  intent(in) :: grid
 
-   character (len=*), intent(in) :: dataname
-   integer, intent(in) :: time
-   type (block_data_real8_3d), intent(inout) :: rdata
+      character (len=*), intent(in) :: dataname
+      INTEGER, intent(in) :: time
+      type (block_data_real8_3d), intent(inout) :: rdata
 
-   ! Local variables
-   integer :: nxbox, nybox, nxglb, nyglb
-   integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
-   integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
-   character(len=256) :: file_5x5
-   integer :: ncid, varid
-   real(r8), allocatable :: dcache(:,:,:)
-   logical :: fexists
-   integer :: ipft
+      ! Local variables
+      integer :: nxbox, nybox, nxglb, nyglb
+      integer :: iblkme, iblk, jblk, isouth, inorth, iwest, ieast, ibox, jbox, ibox0
+      integer :: i0, i1, j0, j1, il0, il1, jl0, jl1
+      character(len=256) :: file_5x5
+      INTEGER :: ncid, varid
+      REAL(r8), allocatable :: dcache(:,:,:)
+      logical :: fexists
+      INTEGER :: ipft
 
       nxglb = grid%nlon
       nyglb = grid%nlat
@@ -496,13 +496,13 @@ CONTAINS
       nxbox = nxglb / 360 * 5
       nybox = nyglb / 180 * 5
 
-      IF (p_is_io) THEN
+      if (p_is_io) then
 
          DO iblkme = 1, gblock%nblkme
             iblk = gblock%xblkme(iblkme)
             jblk = gblock%yblkme(iblkme)
-            IF (grid%xcnt(iblk) == 0) CYCLE
-            IF (grid%ycnt(jblk) == 0) CYCLE
+            IF (grid%xcnt(iblk) == 0) cycle
+            IF (grid%ycnt(jblk) == 0) cycle
 
             rdata%blk(iblk,jblk)%val(:,:,:) = 0
 
@@ -511,13 +511,13 @@ CONTAINS
 
             iwest = grid%xdsp(iblk) + 1
             ieast = grid%xdsp(iblk) + grid%xcnt(iblk)
-            IF (ieast > nxglb) ieast = ieast - nxglb
+            if (ieast > nxglb) ieast = ieast - nxglb
 
             ibox = grid%xdsp(iblk)/nxbox + 1
             jbox = grid%ydsp(jblk)/nybox + 1
             ibox0 = ibox
 
-            DO WHILE (.true.)
+            do while (.true.)
 
                CALL this_block_and_move_to_next ( &
                   dir_5x5, sfx, nxbox, nybox, nxglb, isouth, inorth, iwest, ieast, &
@@ -525,7 +525,7 @@ CONTAINS
                   file_5x5)
 
                inquire(file=file_5x5, exist=fexists)
-               IF (fexists) THEN
+               if (fexists) then
                   allocate (dcache (i1-i0+1,j1-j0+1,0:N_PFT_modis-1))
 
                   CALL nccheck( nf90_open(trim(file_5x5), NF90_NOWRITE, ncid) )
@@ -539,16 +539,16 @@ CONTAINS
                   ENDDO
 
                   deallocate (dcache)
-               ENDIF
+               end if
 
-               IF (jbox == -1) EXIT
+               IF (jbox == -1) exit
 
-            ENDDO
+            end do
 
-         ENDDO
+         end do
 
-      ENDIF
+      end if
 
-   END SUBROUTINE read_5x5_data_pft_time
+   end subroutine read_5x5_data_pft_time
 
-END MODULE MOD_5x5DataReadin
+end module MOD_5x5DataReadin
