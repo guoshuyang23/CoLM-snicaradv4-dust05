@@ -477,6 +477,25 @@ MODULE MOD_Vars_TimeVariables
      real(r8), allocatable :: mss_dst4    (:,:) ! mass of dust species 4 in snow  (col,lyr) [kg]
      real(r8), allocatable :: ssno_lyr(:,:,:,:) ! snow layer absorption [-]
 
+     real(r8), allocatable :: bbl_eff_rad  (:,:) ! effective airbubble radii within the ice +CAW 
+     real(r8), allocatable :: ice_density (:,:) ! ice density  +CAW 
+     real(r8), allocatable :: lnd_ice_bc  (:,:) ! equivalent BC +CAW 
+     real(r8), allocatable :: albice    (:,:,:) ! ice albedo +CAW
+     real(r8), allocatable :: bare_ice_flg  (:) ! ice fraction +CAW
+
+     real(r8), allocatable :: cellA_snow         (:)  !+CAW
+     real(r8), allocatable :: bioA          (:)  !+CAW
+     real(r8), allocatable :: cellV         (:)  !+CAW
+     real(r8), allocatable :: bioV          (:)  !+CAW
+     real(r8), allocatable :: ocV           (:)  !+CAW
+     real(r8), allocatable :: growth_period (:)  !+CAW
+     real(r8), allocatable :: t_snowtop      (:)  !+CAW
+
+     real(r8), allocatable :: cellA_ice         (:)  !+CAW
+     real(r8), allocatable :: growth_period_ice (:)  !+CAW
+
+     real(r8), allocatable :: pg_snow (:)  !+CAW
+
      real(r8), allocatable :: trad          (:) ! radiative temperature of surface [K]
      real(r8), allocatable :: tref          (:) ! 2 m height air temperature [kelvin]
      real(r8), allocatable :: qref          (:) ! 2 m height air specific humidity
@@ -628,6 +647,24 @@ MODULE MOD_Vars_TimeVariables
            allocate (mss_dst4         (maxsnl+1:0,numpatch)); mss_dst4    (:,:) = spval
            allocate (ssno_lyr     (2,2,maxsnl+1:1,numpatch)); ssno_lyr(:,:,:,:) = spval
 
+           allocate (bbl_eff_rad               (3,numpatch)); bbl_eff_rad (:,:) = spval !+CAW
+           allocate (ice_density               (3,numpatch)); ice_density (:,:) = spval !+CAW
+           allocate (lnd_ice_bc                (3,numpatch)); lnd_ice_bc  (:,:) = spval !+CAW
+           allocate (albice                  (2,2,numpatch)); albice    (:,:,:) = spval !+CAW
+           allocate (bare_ice_flg                (numpatch)); bare_ice_flg  (:) = spval !+CAW
+
+           allocate ( cellA_snow                      (numpatch)); cellA_snow         (:) = spval !+CAW
+           allocate ( bioA                       (numpatch)); bioA          (:) = spval !+CAW
+           allocate ( cellV                      (numpatch)); cellV         (:) = spval !+CAW
+           allocate ( bioV                       (numpatch)); bioV          (:) = spval !+CAW
+           allocate ( ocV                        (numpatch)); ocV           (:) = spval !+CAW
+           allocate ( growth_period              (numpatch)); growth_period (:) = spval !+CAW
+           allocate ( t_snowtop                   (numpatch)); t_snowtop      (:) = spval !+CAW
+
+           allocate ( cellA_ice                      (numpatch)); cellA_ice         (:) = spval !+CAW
+           allocate ( growth_period_ice              (numpatch)); growth_period_ice (:) = spval !+CAW
+           allocate ( pg_snow                      (numpatch)); pg_snow         (:) = spval !+CAW
+
            allocate (trad                        (numpatch)); trad          (:) = spval
            allocate (tref                        (numpatch)); tref          (:) = spval
            allocate (qref                        (numpatch)); qref          (:) = spval
@@ -755,7 +792,7 @@ MODULE MOD_Vars_TimeVariables
            deallocate (tsai                   )
            deallocate (sai                    )
            deallocate (coszen                 )
-           deallocate (alb                    )
+           deallocate (alb                    ) 
            deallocate (ssun                   )
            deallocate (ssha                   )
            deallocate (ssoi                   )
@@ -784,6 +821,24 @@ MODULE MOD_Vars_TimeVariables
            deallocate (mss_dst3               )
            deallocate (mss_dst4               )
            deallocate (ssno_lyr               )
+
+           deallocate (bbl_eff_rad            ) !+CAW
+           deallocate (ice_density            ) !+CAW
+           deallocate (lnd_ice_bc             ) !+CAW
+           deallocate (albice                 ) !+CAW
+           deallocate (bare_ice_flg           ) !+CAW
+
+           deallocate ( cellA_snow                 ) !+CAW
+           deallocate ( bioA                  ) !+CAW
+           deallocate ( cellV                 ) !+CAW
+           deallocate ( bioV                  ) !+CAW
+           deallocate ( ocV                   ) !+CAW
+           deallocate ( growth_period         ) !+CAW
+           deallocate ( t_snowtop         ) !+CAW
+
+           deallocate ( cellA_ice                 ) !+CAW
+           deallocate ( growth_period_ice         ) !+CAW
+           deallocate ( pg_snow         ) !+CAW
 
            deallocate (trad                   )
            deallocate (tref                   )
@@ -938,6 +993,8 @@ ENDIF
      CALL ncio_define_dimension_vector (file_restart, landpatch, 'band', 2)
      CALL ncio_define_dimension_vector (file_restart, landpatch, 'rtyp', 2)
 
+     CALL ncio_define_dimension_vector (file_restart, landpatch, 'adgmon', 3) ! adgacent 3 months +CAW
+
      ! Time-varying state variables which reaquired by restart run
      CALL ncio_write_vector (file_restart, 'z_sno   '   , 'snow', -maxsnl, 'patch', landpatch, z_sno , compress)                 ! node depth [m]
      CALL ncio_write_vector (file_restart, 'dz_sno  '   , 'snow', -maxsnl, 'patch', landpatch, dz_sno, compress)                 ! interface depth [m]
@@ -1000,6 +1057,25 @@ ENDIF
      CALL ncio_write_vector (file_restart, 'mss_dst3 ', 'snow', -maxsnl, 'patch', landpatch, mss_dst3 , compress)
      CALL ncio_write_vector (file_restart, 'mss_dst4 ', 'snow', -maxsnl, 'patch', landpatch, mss_dst4 , compress)
      CALL ncio_write_vector (file_restart, 'ssno_lyr', 'band', 2, 'rtyp', 2, 'snowp1', -maxsnl+1, 'patch', landpatch, ssno_lyr, compress)
+
+     CALL ncio_write_vector (file_restart, 'bbl_eff_rad', 'adgmon', 3, 'patch', landpatch, bbl_eff_rad, compress)  !+CAW  
+     CALL ncio_write_vector (file_restart, 'ice_density', 'adgmon', 3, 'patch', landpatch, ice_density, compress)  !+CAW  
+     CALL ncio_write_vector (file_restart, 'lnd_ice_bc', 'adgmon', 3, 'patch', landpatch, lnd_ice_bc, compress)    !+CAW  
+     CALL ncio_write_vector (file_restart, 'albice', 'band', 2, 'rtyp', 2, 'patch', landpatch, albice, compress)   !+CAW  
+     CALL ncio_write_vector (file_restart, 'bare_ice_flg','patch', landpatch, bare_ice_flg, compress)              !+CAW  
+
+     CALL ncio_write_vector (file_restart, 'cellA_snow','patch', landpatch, cellA_snow, compress)             
+     CALL ncio_write_vector (file_restart, 'bioA' ,'patch', landpatch, bioA , compress)            
+     CALL ncio_write_vector (file_restart, 'cellV','patch', landpatch, cellV, compress)            
+     CALL ncio_write_vector (file_restart, 'bioV' ,'patch', landpatch, bioV , compress)           
+     CALL ncio_write_vector (file_restart, 'ocV'  ,'patch', landpatch, ocV  , compress)            
+     CALL ncio_write_vector (file_restart, 'growth_period','patch', landpatch, growth_period, compress)          
+     CALL ncio_write_vector (file_restart, 't_snowtop' ,'patch', landpatch, t_snowtop  , compress)
+     
+     CALL ncio_write_vector (file_restart, 'cellA_ice','patch', landpatch, cellA_ice, compress)   
+     CALL ncio_write_vector (file_restart, 'growth_period_ice','patch', landpatch, growth_period_ice, compress)    
+
+     CALL ncio_write_vector (file_restart, 'pg_snow','patch', landpatch, pg_snow, compress)   
 
      ! Additional va_vectorriables required by reginal model (such as WRF ) RSM)
      CALL ncio_write_vector (file_restart, 'trad ', 'patch', landpatch, trad , compress) ! radiative temperature of surface [K]
@@ -1166,6 +1242,25 @@ ENDIF
      CALL ncio_read_vector (file_restart, 'mss_dst4 ', -maxsnl, landpatch, mss_dst4 ) !
      CALL ncio_read_vector (file_restart, 'ssno_lyr', 2,2, -maxsnl+1, landpatch, ssno_lyr) !
 
+     CALL ncio_read_vector (file_restart, 'bbl_eff_rad', 3, landpatch, bbl_eff_rad) ! +CAW
+     CALL ncio_read_vector (file_restart, 'ice_density', 3, landpatch, ice_density) ! +CAW
+     CALL ncio_read_vector (file_restart, 'lnd_ice_bc', 3, landpatch, lnd_ice_bc)   ! +CAW
+     CALL ncio_read_vector (file_restart, 'albice'   , 2, 2, landpatch, albice)     ! +CAW
+     CALL ncio_read_vector (file_restart, 'bare_ice_flg', landpatch, bare_ice_flg ) ! +CAW
+
+     CALL ncio_read_vector (file_restart, 'cellA_snow', landpatch, cellA_snow ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'bioA',  landpatch, bioA  ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'cellV', landpatch, cellV ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'bioV',  landpatch, bioV  ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'ocV',   landpatch, ocV   ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'growth_period', landpatch, growth_period ) ! +CAW
+     CALL ncio_read_vector (file_restart, 't_snowtop', landpatch, t_snowtop ) ! +CAW
+
+     CALL ncio_read_vector (file_restart, 'cellA_ice', landpatch, cellA_ice ) ! +CAW
+     CALL ncio_read_vector (file_restart, 'growth_period_ice', landpatch, growth_period_ice ) ! +CAW
+
+     CALL ncio_read_vector (file_restart, 'pg_snow', landpatch, pg_snow ) ! +CAW
+
      ! Additional variables required by reginal model (such as WRF ) RSM)
      CALL ncio_read_vector (file_restart, 'trad ', landpatch, trad ) ! radiative temperature of surface [K]
      CALL ncio_read_vector (file_restart, 'tref ', landpatch, tref ) ! 2 m height air temperature [kelvin]
@@ -1242,7 +1337,7 @@ ENDIF
      USE MOD_SPMD_Task
      USE MOD_RangeCheck
      USE MOD_Namelist, only: DEF_USE_PLANTHYDRAULICS, DEF_USE_OZONESTRESS, DEF_USE_IRRIGATION, &
-                             DEF_USE_SNICAR
+                             DEF_USE_SNICAR, use_snicar_lndice, use_snicar_algae !+CAW
 
      IMPLICIT NONE
 
@@ -1319,6 +1414,26 @@ IF (DEF_USE_SNICAR) THEN
      CALL check_vector_data ('mss_dst3    [Kg]   ',  mss_dst3  ) !
      CALL check_vector_data ('mss_dst4    [Kg]   ',  mss_dst4  ) !
      CALL check_vector_data ('ssno_lyr    [-]    ',  ssno_lyr  ) !
+     
+     IF (use_snicar_lndice) THEN ! +CAW
+         CALL check_vector_data ('bbl_eff_rad [μm]   ', bbl_eff_rad) ! +CAW
+         CALL check_vector_data ('ice_density [Kg/m3]', ice_density) ! +CAW
+         CALL check_vector_data ('lnd_ice_bc  [ppm]  ', lnd_ice_bc ) ! +CAW
+         CALL check_vector_data ('albice      [-]    ',  albice    ) ! +CAW
+         CALL check_vector_data ('bare_ice_flg [-]  ', bare_ice_flg) ! +CAW
+     ENDIF
+
+     CALL check_vector_data ('cellA_snow [cells m-2]  ', cellA_snow ) ! +CAW
+     CALL check_vector_data ('bioA  [uL m-2]     ', bioA  ) ! +CAW
+     CALL check_vector_data ('cellV [cells L-1]  ', cellV ) ! +CAW
+     CALL check_vector_data ('bioV  [uL L-1]     ', bioV  ) ! +CAW
+     CALL check_vector_data ('ocV   [mg L-1]     ', ocV   ) ! +CAW
+     CALL check_vector_data ('growth_period [hour]  ', growth_period) ! +CAW
+     CALL check_vector_data ('t_snowtop [K]  '   , t_snowtop) ! +CAW
+
+     CALL check_vector_data ('cellA_ice [cells m-2]  ', cellA_ice ) ! +CAW
+     CALL check_vector_data ('growth_period_ice [hour]  ', growth_period_ice) ! +CAW
+     CALL check_vector_data ('pg_snow [kg/(m2 s)]  ', pg_snow ) ! +CAW
 ENDIF
 
 IF (DEF_USE_IRRIGATION) THEN

@@ -4,6 +4,7 @@ MODULE MOD_Albedo
 
 !-----------------------------------------------------------------------
  USE MOD_Precision
+ use MOD_SnowAlgae, only: Algae_Growth_Model ! +ALG
  IMPLICIT NONE
  SAVE
 
@@ -37,7 +38,8 @@ MODULE MOD_Albedo
                       snl,wliq_soisno,wice_soisno,snw_rds,snofrz,&
                       mss_bcpho,mss_bcphi,mss_ocpho,mss_ocphi,&
                       mss_dst1,mss_dst2,mss_dst3,mss_dst4,&
-                      alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd)
+                      alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd,&
+                      bbl_eff_rad,ice_density,lnd_ice_bc,albice,bare_ice_flg,idate,cellA_snow,cellA_ice,snowdp) ! +CAW 
 
 !=======================================================================
 ! Calculates fragmented albedos (direct and diffuse) in
@@ -99,8 +101,8 @@ MODULE MOD_Albedo
       ipatch,       &! patch index
       patchtype      ! land patch type (0=soil, 1=urban or built-up, 2=wetland,
                      ! 3=land ice, 4=deep lake)
- integer, intent(in) :: &
-      snl            ! number of snow layers
+ integer, intent(in) :: snl            ! number of snow layers
+ integer, intent(in) :: idate(3) !+CAW
 
  real(r8), intent(in) :: &
       deltim,       &! seconds in a time step [second]
@@ -127,11 +129,16 @@ MODULE MOD_Albedo
       t_grnd         ! ground surface temperature [K]
 
  real(r8), intent(in) :: &
-      wliq_soisno  ( maxsnl+1:0 ), &! liquid water (kg/m2)
-      wice_soisno  ( maxsnl+1:0 ), &! ice lens (kg/m2)
+      wliq_soisno  ( maxsnl+1:nl_soil), &! liquid water (kg/m2)         +CAW
+      wice_soisno  ( maxsnl+1:nl_soil), &! ice lens (kg/m2)             +CAW
       snofrz       ( maxsnl+1:0 ), &! snow freezing rate (col,lyr) [kg m-2 s-1]
       t_soisno     ( maxsnl+1:1 ), &! soil + snow layer temperature [K]
       dz_soisno    ( maxsnl+1:1 )   ! layer thickness (m)
+
+ real(r8), intent(inout) :: &
+      bbl_eff_rad(3), &   ! effective airbubble radii within the ice  +CAW 
+      ice_density(3), &   ! ice density  +CAW 
+      lnd_ice_bc(3)       ! equivalent BC  +CAW 
 
  real(r8), intent(inout) :: &
       snw_rds      ( maxsnl+1:0 ), &! effective grain radius (col,lyr) [microns, m-6]
@@ -159,6 +166,12 @@ MODULE MOD_Albedo
       ssoi(2,2),    &! ground soil absorption [-]
       ssno(2,2),    &! ground snow absorption [-]
       ssno_lyr(2,2,maxsnl+1:1) ! ground snow layer absorption, by SNICAR [-]
+
+ real(r8), intent(out) :: &
+      bare_ice_flg, &! bareice fraction + CAW 
+      albice(2,2)    ! ice albedo + CAW 
+
+ real(r8), intent(in) :: cellA_snow, cellA_ice, snowdp
 
 !-------------------------- Local variables ----------------------------
 
@@ -190,6 +203,9 @@ MODULE MOD_Albedo
       snal1,        &! alb for NIR, incident on new snow (zen angle<60) [-]
       upscat,       &! upward scattered fraction for direct beam [-]
       tran(2,3)      ! canopy transmittances for solar radiation
+   
+   real(r8) :: albd_ice (2)  ! ice surface albedo (direct)   +CAW 
+   real(r8) :: albi_ice (2)  ! ice surface albedo (diffuse)  +CAW 
 
    integer ps, pe
    logical do_capsnow      ! true => DO snow capping
@@ -205,6 +221,8 @@ MODULE MOD_Albedo
    real(r8) mss_cnc_dst2  ( maxsnl+1:0 )     !mass concentration of dust aerosol species 2 (col,lyr) [kg/kg]
    real(r8) mss_cnc_dst3  ( maxsnl+1:0 )     !mass concentration of dust aerosol species 3 (col,lyr) [kg/kg]
    real(r8) mss_cnc_dst4  ( maxsnl+1:0 )     !mass concentration of dust aerosol species 4 (col,lyr) [kg/kg]
+
+   integer :: lnd_ice_check   ! +CAW
 
 ! ----------------------------------------------------------------------
 ! 1. Initial set
@@ -245,6 +263,14 @@ MODULE MOD_Albedo
       ssoi      (:,:) = 0.     !set initial soil absorption
       ssno      (:,:) = 0.     !set initial snow absorption
       ssno_lyr(:,:,:) = 0.     !set initial snow layer absorption
+
+      ! bareice fraction +CAW 
+      bare_ice_flg  = 0
+      
+      ! ice albedo 
+      albd_ice (:) = 0.      ! +CAW 
+      albi_ice (:) = 0.      ! +CAW 
+      lnd_ice_check = 0      ! +CAW 
 
 IF (patchtype == 0) THEN
 #if (defined LULC_IGBP_PFT || defined LULC_IGBP_PC)
@@ -312,11 +338,11 @@ ENDIF
          albg(:,2) = albg(:,1)           !diffused albedos setting
 
 ! 2.2 albedos for permanent ice sheet.
-      ELSE IF(patchtype == 3) THEN       !permanent ice sheet
-         albg(1,:) = 0.8
-         albg(2,:) = 0.55
+      ELSE IF(patchtype == 3) THEN       !permanent ice sheet (1=vis, 2=nir)
+         albg(1,:) = 0.6
+         albg(2,:) = 0.4
 
-! 2.3 albedo for inland water
+! 2.3 albedo for inland water 
       ELSE IF(patchtype >= 4) THEN
          albg0 = 0.05/(czen+0.15)
          albg(:,1) = albg0
@@ -328,8 +354,8 @@ ENDIF
          ENDIF
       ENDIF
 
-      ! SAVE soil ground albedo
-      albsoi(:,:) = albg(:,:)
+      ! ! SAVE soil ground albedo
+      ! albsoi(:,:) = albg(:,:)
 
 ! ----------------------------------------------------------------------
 ! 3. albedo for snow cover.
@@ -337,7 +363,7 @@ ENDIF
 !                of snow age gives reduction of visible radiation [CoLM2014].
 !    - Scheme 2: SNICAR model
 ! ----------------------------------------------------------------------
-      IF (scv > 0.) THEN
+      IF (scv > 0. .or. (scv == 0. .and. patchtype == 3)) THEN   ! +CAW 
 
          IF (.not. DEF_USE_SNICAR) THEN
             cons = 0.2
@@ -373,7 +399,7 @@ ENDIF
             use_snicar_frc = .false.  !  true: IF radiative forcing is being calculated, first estimate clean-snow albedo
             use_snicar_ad  = .true.   !  use true: use SNICAR_AD_RT, false: use SNICAR_RT
 
-            CALL SnowAlbedo(     use_snicar_frc ,use_snicar_ad  ,coszen         ,&
+            CALL SnowAlbedo(ipatch, use_snicar_frc ,use_snicar_ad  ,coszen         ,&
                  albg(:,1)      ,albg(:,2)      ,snl            ,fsno           ,&
                  scv            ,wliq_soisno    ,wice_soisno    ,snw_rds        ,&
 
@@ -383,7 +409,11 @@ ENDIF
                  albsno(:,1)    ,albsno(:,2)    ,albsno_pur(:,1),albsno_pur(:,2),&
                  albsno_bc(:,1) ,albsno_bc(:,2) ,albsno_oc(:,1) ,albsno_oc(:,2) ,&
                  albsno_dst(:,1),albsno_dst(:,2),ssno_lyr(1,1,:),ssno_lyr(2,1,:),&
-                 ssno_lyr(1,2,:),ssno_lyr(2,2,:))
+                 ssno_lyr(1,2,:),ssno_lyr(2,2,:),&
+                 albd_ice(:) ,albi_ice(:) ,bare_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, idate, patchtype, lnd_ice_check, cellA_snow, cellA_ice, snowdp)  !+CAW
+
+            ! write(*,*) "MOD_Albedo ice_density ----->", ice_density
+            ! write(*,*) "MOD_Albedo bbl_eff_rad ----->", bbl_eff_rad     
 
             ! IF no snow layer exist
             IF (snl == 0) THEN
@@ -393,9 +423,21 @@ ENDIF
          ENDIF
       ENDIF
 
+      albice(:,1)=albd_ice(:) !+CAW
+      albice(:,2)=albI_ice(:) !+CAW
+
+      ! SAVE soil ground albedo
+      albsoi(:,:) = albg(:,:)
+
 ! 3.1 correction due to snow cover
       albg(:,:) = (1.-fsno)*albg(:,:) + fsno*albsno(:,:)
       alb (:,:) = albg(:,:)
+
+      !write(*,*) "MOD_Albebo lnd_ice_check ----->", lnd_ice_check
+      !write(*,*) "MOD_Albebo fsno ----->", fsno
+      !write(*,*) "MOD_Albebo albsno ----->", albsno
+      !write(*,*) "MOD_Albebo albice ----->", albice 
+      !write(*,*) "MOD_Albebo albg ----->", albg
 
 ! ----------------------------------------------------------------------
 ! 4. canopy albedos: two stream approximation or 3D canopy radiation transfer
@@ -1297,7 +1339,7 @@ ENDIF
   END SUBROUTINE snowage
 
 
-  SUBROUTINE SnowAlbedo( use_snicar_frc,use_snicar_ad ,coszen_col    ,&
+  SUBROUTINE SnowAlbedo( ipatch, use_snicar_frc,use_snicar_ad ,coszen_col    ,&
                           albsod        ,albsoi        ,snl           ,frac_sno      ,&
                           h2osno        ,h2osno_liq    ,h2osno_ice    ,snw_rds       ,&
 
@@ -1307,7 +1349,8 @@ ENDIF
                           albgrd        ,albgri        ,albgrd_pur    ,albgri_pur    ,&
                           albgrd_bc     ,albgri_bc     ,albgrd_oc     ,albgri_oc     ,&
                           albgrd_dst    ,albgri_dst    ,flx_absdv     ,flx_absdn     ,&
-                          flx_absiv     ,flx_absin      )
+                          flx_absiv     ,flx_absin     ,&
+                          albd_ice, albi_ice, bare_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, idate, patchtype, lnd_ice_flg, cellA_snow, cellA_ice, snowdp)  
 
    ! !DESCRIPTION:
    ! The calling sequence is:
@@ -1334,8 +1377,9 @@ ENDIF
 
    !-----------------------------------------------------------------------
    ! !USES:
-     USE MOD_Vars_Global, only: maxsnl
+     USE MOD_Vars_Global, only: maxsnl, nl_soil !+CAW
      USE MOD_SnowSnicar, only: SNICAR_RT, SNICAR_AD_RT
+     USE MOD_Namelist, only: use_snicar_lndice !+CAW
 
    ! and the evolution of snow effective radius
    !
@@ -1354,18 +1398,19 @@ ENDIF
     !
     ! !ARGUMENTS:
     !
+    integer , intent(in) :: ipatch               ! land patch index
     logical , intent(in) :: use_snicar_frc       !  true: IF radiative forcing is being calculated, first estimate clean-snow albedo
     logical , intent(in) :: use_snicar_ad        !  true: USE SNICAR_AD_RT, false: USE SNICAR_RT
 
     real(r8), intent(in) :: coszen_col                   ! cosine of solar zenith angle
-    real(r8), intent(in) :: albsod        ( numrad )     ! direct-beam soil albedo (col,bnd) [frc]
-    real(r8), intent(in) :: albsoi        ( numrad )     ! diffuse soil albedo (col,bnd) [frc]
+    real(r8), intent(inout) :: albsod        ( numrad )     ! direct-beam soil albedo (col,bnd) [frc]  +CAW
+    real(r8), intent(inout) :: albsoi        ( numrad )     ! diffuse soil albedo (col,bnd) [frc]      +CAW
 
     integer , intent(in) :: snl                          ! negative number of snow layers (col) [nbr]
     real(r8), intent(in) :: frac_sno                     ! fraction of ground covered by snow (0 to 1)
     real(r8), intent(in) :: h2osno                       ! snow water equivalent (mm H2O)
-    real(r8), intent(in) :: h2osno_liq    ( maxsnl+1:0 ) ! liquid water content (col,lyr) [kg/m2]
-    real(r8), intent(in) :: h2osno_ice    ( maxsnl+1:0 ) ! ice lens content (col,lyr) [kg/m2]
+    real(r8), intent(in) :: h2osno_liq    ( maxsnl+1:nl_soil ) ! liquid water content (col,lyr) [kg/m2]  +CAW 
+    real(r8), intent(in) :: h2osno_ice    ( maxsnl+1:nl_soil ) ! ice lens content (col,lyr) [kg/m2]      +CAW 
     real(r8), intent(in) :: snw_rds       ( maxsnl+1:0 ) ! snow grain radius (col,lyr) [microns]
 
     real(r8), intent(in) :: mss_cnc_bcphi ( maxsnl+1:0 ) ! mass concentration of hydrophilic BC (col,lyr) [kg/kg]
@@ -1376,6 +1421,14 @@ ENDIF
     real(r8), intent(in) :: mss_cnc_dst2  ( maxsnl+1:0 ) ! mass concentration of dust aerosol species 2 (col,lyr) [kg/kg]
     real(r8), intent(in) :: mss_cnc_dst3  ( maxsnl+1:0 ) ! mass concentration of dust aerosol species 3 (col,lyr) [kg/kg]
     real(r8), intent(in) :: mss_cnc_dst4  ( maxsnl+1:0 ) ! mass concentration of dust aerosol species 4 (col,lyr) [kg/kg]
+
+    real(r8), intent(inout) :: bbl_eff_rad (3)   ! effective airbubble radii within the ice  +CAW 
+    real(r8), intent(inout) :: ice_density (3)   ! ice density  +CAW 
+    real(r8), intent(inout) :: lnd_ice_bc  (3)   ! equivalent BC  +CAW 
+    integer,  intent(in)    :: idate(3)          !+CAW
+    integer,  intent(in)    :: patchtype     ! +CAWland patch type (0=soil, 1=urban or built-up, 2=wetland, 3=land ice, 4=deep lake)
+
+    real(r8), intent(in) :: cellA_snow, cellA_ice, snowdp     ! +ALG
 
     real(r8), intent(out) :: albgrd       ( numrad )     ! ground albedo (direct)
     real(r8), intent(out) :: albgri       ( numrad )     ! ground albedo (diffuse)
@@ -1392,9 +1445,15 @@ ENDIF
     real(r8), intent(out) :: flx_absiv    ( maxsnl+1:1 ) ! diffuse flux absorption factor (col,lyr): VIS [frc]
     real(r8), intent(out) :: flx_absin    ( maxsnl+1:1 ) ! diffuse flux absorption factor (col,lyr): NIR [frc]
 
+    real(r8), intent(out) :: albd_ice     ( numrad )     ! +CAW
+    real(r8), intent(out) :: albi_ice     ( numrad )     ! +CAW
+    real(r8), intent(out) :: bare_ice_flg                ! +CAW
+    integer,  intent(out) :: lnd_ice_flg                 ! +CAW
   !-----------------------------------------------------------------------
     !
     ! !LOCAL VARIABLES:
+    real(r8) :: albice_constant(numrad) = (/ 0.6_r8, 0.4_r8 /) !+CAW
+
     integer  :: i            ! index for layers [idx]
     integer  :: aer          ! index for sno_nbr_aer
     integer  :: ib           ! band index
@@ -1423,6 +1482,11 @@ ENDIF
     real(r8) :: flx_absi_snw (maxsnl+1:1,numrad)  ! flux absorption factor for just snow (diffuse) [frc]
     real(r8) :: foo_snw      (maxsnl+1:1,numrad)  ! dummy array for forcing calls
 
+    real(r8) :: foo_alb      (numrad)             ! dummy array for ice albedo   +CAW 
+    real(r8) :: albicd       (numrad)             ! direct ice albedo +CAW 
+    real(r8) :: albici       (numrad)             ! direct ice albedo +CAW 
+    integer  :: nlevice                           ! number of glaicer ice levels +CAW
+
     integer  :: snw_rds_in   (maxsnl+1:0)         ! snow grain size sent to SNICAR (col,lyr) [microns]
 
     integer , parameter :: nband =numrad          ! number of solar radiation waveband classes
@@ -1442,7 +1506,8 @@ ENDIF
        albgri_oc(ib)  = 0._r8
        albgrd_dst(ib) = 0._r8
        albgri_dst(ib) = 0._r8
-       DO i=maxsnl+1,1,1
+       nlevice = 0                        !+CAW
+       DO i=maxsnl+1,nlevice+1,1          !+CAW
           flx_absdv(i) = 0._r8
           flx_absdn(i) = 0._r8
           flx_absiv(i) = 0._r8
@@ -1474,7 +1539,7 @@ ENDIF
        ! 1. PURE SNOW ALBEDO CALCULATIONS
           flg_slr = 1  ! direct-beam
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1486,7 +1551,8 @@ ENDIF
                              mss_cnc_aer_in_frc_pur(:, :), &
                              albsfc(:), &
                              albsnd_pur(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1505,7 +1571,7 @@ ENDIF
 
           flg_slr = 2  ! diffuse
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1517,7 +1583,8 @@ ENDIF
                              mss_cnc_aer_in_frc_pur(:, :), &
                              albsfc(:), &
                              albsni_pur(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1548,7 +1615,7 @@ ENDIF
        ! BC FORCING CALCULATIONS
        flg_slr = 1  ! direct-beam
        IF (use_snicar_ad) THEN
-           CALL SNICAR_AD_RT(flg_snw_ice, &
+           CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1560,7 +1627,8 @@ ENDIF
                              mss_cnc_aer_in_frc_bc(:, :), &
                              albsfc(:), &
                              albsnd_bc(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
        ELSE
            CALL SNICAR_RT   (flg_snw_ice, &
                              flg_slr, &
@@ -1579,7 +1647,7 @@ ENDIF
 
        flg_slr = 2  ! diffuse
        IF (use_snicar_ad) THEN
-           CALL SNICAR_AD_RT(flg_snw_ice, &
+           CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1591,7 +1659,8 @@ ENDIF
                              mss_cnc_aer_in_frc_bc(:, :), &
                              albsfc(:), &
                              albsni_bc(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
        ELSE
            CALL SNICAR_RT   (flg_snw_ice, &
                              flg_slr, &
@@ -1622,7 +1691,7 @@ ENDIF
        ! OC FORCING CALCULATIONS
           flg_slr = 1  ! direct-beam
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1634,7 +1703,8 @@ ENDIF
                              mss_cnc_aer_in_frc_oc(:, :), &
                              albsfc(:), &
                              albsnd_oc(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1653,7 +1723,7 @@ ENDIF
 
           flg_slr = 2  ! diffuse
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1665,7 +1735,8 @@ ENDIF
                              mss_cnc_aer_in_frc_oc(:, :), &
                              albsfc(:), &
                              albsni_oc(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1696,7 +1767,7 @@ ENDIF
 
           flg_slr = 1  ! direct-beam
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1708,7 +1779,8 @@ ENDIF
                              mss_cnc_aer_in_frc_dst(:, :), &
                              albsfc(:), &
                              albsnd_dst(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1727,7 +1799,7 @@ ENDIF
 
           flg_slr = 2  ! diffuse
           IF (use_snicar_ad) THEN
-              CALL SNICAR_AD_RT(flg_snw_ice, &
+              CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                              flg_slr, &
                              coszen_col, &
                              snl, &
@@ -1739,7 +1811,8 @@ ENDIF
                              mss_cnc_aer_in_frc_dst(:, :), &
                              albsfc(:), &
                              albsni_dst(:), &
-                             foo_snw(:, :) )
+                             foo_snw(:, :), &
+                             idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, foo_alb(:), cellA_snow, cellA_ice, snowdp) !+CAW
           ELSE
               CALL SNICAR_RT(flg_snw_ice, &
                              flg_slr, &
@@ -1765,28 +1838,28 @@ ENDIF
     ! Set aerosol input arrays
     ! feedback input arrays have been zeroed
     ! set soot and dust aerosol concentrations:
-    !IF (DO_SNO_AER) THEN
-     !   mss_cnc_aer_in_fdb(:,1) = mss_cnc_bcphi(:)
-     !   mss_cnc_aer_in_fdb(:,2) = mss_cnc_bcpho(:)
+    IF (DO_SNO_AER) THEN
+        mss_cnc_aer_in_fdb(:,1) = mss_cnc_bcphi(:)
+        mss_cnc_aer_in_fdb(:,2) = mss_cnc_bcpho(:)
 
         ! DO_SNO_OC is set in SNICAR_varpar. Default case is to ignore OC concentrations because:
         !  1) Knowledge of their optical properties is primitive
         !  2) When 'water-soluble' OPAC optical properties are applied to OC in snow,
         !     it has a negligible darkening effect.
-     !   IF (DO_SNO_OC) THEN
-     !      mss_cnc_aer_in_fdb(:,3) = mss_cnc_ocphi(:)
-     !      mss_cnc_aer_in_fdb(:,4) = mss_cnc_ocpho(:)
-     !   ENDIF
+        IF (DO_SNO_OC) THEN
+           mss_cnc_aer_in_fdb(:,3) = mss_cnc_ocphi(:)
+           mss_cnc_aer_in_fdb(:,4) = mss_cnc_ocpho(:)
+        ENDIF
 
-     !   mss_cnc_aer_in_fdb(:,5) = mss_cnc_dst1(:)
-     !   mss_cnc_aer_in_fdb(:,6) = mss_cnc_dst2(:)
-     !  mss_cnc_aer_in_fdb(:,7) = mss_cnc_dst3(:)
-     !   mss_cnc_aer_in_fdb(:,8) = mss_cnc_dst4(:)
-   ! ENDIF
+        mss_cnc_aer_in_fdb(:,5) = mss_cnc_dst1(:)
+        mss_cnc_aer_in_fdb(:,6) = mss_cnc_dst2(:)
+        mss_cnc_aer_in_fdb(:,7) = mss_cnc_dst3(:)
+        mss_cnc_aer_in_fdb(:,8) = mss_cnc_dst4(:)
+    ENDIF
 
     flg_slr = 1  ! direct-beam
     IF (use_snicar_ad) THEN
-        CALL SNICAR_AD_RT(flg_snw_ice, &
+        CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                           flg_slr, &
                           coszen_col, &
                           snl, &
@@ -1798,7 +1871,8 @@ ENDIF
                           mss_cnc_aer_in_fdb(:, :), &
                           albsfc(:), &
                           albsnd(:), &
-                          flx_absd_snw(:, :) )
+                          flx_absd_snw(:, :), &
+                          idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, albicd(:), cellA_snow, cellA_ice, snowdp) !+CAW
     ELSE
         CALL SNICAR_RT   (flg_snw_ice, &
                           flg_slr, &
@@ -1817,7 +1891,7 @@ ENDIF
 
     flg_slr = 2  ! diffuse
     IF (use_snicar_ad) THEN
-        CALL SNICAR_AD_RT(flg_snw_ice, &
+        CALL SNICAR_AD_RT(ipatch, flg_snw_ice, &
                           flg_slr, &
                           coszen_col, &
                           snl, &
@@ -1829,7 +1903,8 @@ ENDIF
                           mss_cnc_aer_in_fdb(:, :), &
                           albsfc(:), &
                           albsni(:), &
-                          flx_absi_snw(:, :) )
+                          flx_absi_snw(:, :), &
+                          idate, patchtype, lnd_ice_flg, bbl_eff_rad, ice_density, lnd_ice_bc, albici(:), cellA_snow, cellA_ice, snowdp) !+CAW
     ELSE
         CALL SNICAR_RT   (flg_snw_ice, &
                           flg_slr, &
@@ -1850,6 +1925,34 @@ ENDIF
     ! ground albedos and snow-fraction weighting of snow absorption factors
     DO ib = 1, nband
        IF (coszen_col > 0._r8) THEN
+
+       IF ( patchtype == 3 ) THEN  ! land ice +CAW
+            IF  (use_snicar_lndice .and. lnd_ice_flg == 1) THEN
+                !write(iulog,*)"CAW SURFALB c",c,"use_snicar_lndice",use_snicar_lndice
+                !write(iulog,*)"CAW SURFALB c",c,"ib",ib,"albicd",albicd(c,ib) 
+                !write(iulog,*)"CAW SURFALB c",c,"ib",ib,"albicd",albicd(c,ib)      
+               !write(*,*) "MOD_Albebo albicd ----->", albicd
+               !write(*,*) "MOD_Albebo albici ----->", albici
+                albsod(ib) = albicd(ib)
+                albsoi(ib) = albici(ib)
+                albd_ice(ib) = albicd(ib)
+                albi_ice(ib) = albici(ib)
+             else
+            !     !write(iulog,*)"CAW SURFALB c",c,"use_snicar_lndice",use_snicar_lndice 
+            !     !write(iulog,*)"CAW SURFALB c",c,"ib",ib,"albice(ib)",albice(ib)
+            !     !write(iulog,*)"CAW SURFALB c",c,"ib",ib,"albice(ib)",albice(ib)
+                 albd_ice(ib) = albice_constant(ib)
+                 albi_ice(ib) = albice_constant(ib)
+                 !albd_ice(ib) = albsod(ib)
+                 !albi_ice(ib) = albsoi(ib)
+            ENDIF
+            IF (frac_sno < 1) THEN
+               bare_ice_flg = 1._r8
+            ENDIF
+       ENDIF
+
+       !write(*,*) "MOD_Albebo lnd_ice_flg ----->", lnd_ice_flg 
+
           ! ground albedo was originally computed in SoilAlbedo, but is now computed here
           ! because the order of SoilAlbedo and SNICAR_RT/SNICAR_AD_RT was switched for SNICAR/SNICAR_AD_RT.
           ! 09/01/2023, yuan: change to only snow albedo, the same below

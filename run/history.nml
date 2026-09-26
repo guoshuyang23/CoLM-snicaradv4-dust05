@@ -22,8 +22,8 @@
    DEF_hist_vars%fsenl        = .false. 
    DEF_hist_vars%fevpl        = .false. 
    DEF_hist_vars%etr          = .false. 
-   DEF_hist_vars%fseng        = .false. 
-   DEF_hist_vars%fevpg        = .false.
+   DEF_hist_vars%fseng        = .true. 
+   DEF_hist_vars%fevpg        = .true.
    DEF_hist_vars%fgrnd        = .false. 
    DEF_hist_vars%sabvsun      = .false. 
    DEF_hist_vars%sabvsha      = .false. 
@@ -33,7 +33,7 @@
    DEF_hist_vars%xerr         = .false. 
    DEF_hist_vars%zerr         = .false. 
    DEF_hist_vars%rsur         = .false. 
-   DEF_hist_vars%rnof         = .false. 
+   DEF_hist_vars%rnof         = .true. 
    DEF_hist_vars%qintr        = .false. 
    DEF_hist_vars%qinfl        = .false. 
    DEF_hist_vars%qdrip        = .false. 
@@ -41,10 +41,10 @@
    DEF_hist_vars%assim        = .false. 
    DEF_hist_vars%respc        = .false. 
    DEF_hist_vars%qcharge      = .false. 
-   DEF_hist_vars%t_grnd       = .false. 
+   DEF_hist_vars%t_grnd       = .true. 
    DEF_hist_vars%tleaf        = .false. 
    DEF_hist_vars%ldew         = .false. 
-   DEF_hist_vars%scv          = .false. 
+   DEF_hist_vars%scv          = .true. 
    DEF_hist_vars%snowdp       = .true. 
    DEF_hist_vars%fsno         = .true. 
    DEF_hist_vars%sigf         = .false. 
@@ -58,11 +58,11 @@
    DEF_hist_vars%z0m          = .false. 
    DEF_hist_vars%trad         = .false. 
    DEF_hist_vars%rss          = .false.
-   DEF_hist_vars%tref         = .false. 
+   DEF_hist_vars%tref         = .true. 
    DEF_hist_vars%qref         = .false. 
 
    DEF_hist_vars%t_soisno     = .false. 
-   DEF_hist_vars%wliq_soisno  = .false. 
+   DEF_hist_vars%wliq_soisno  = .true. 
    DEF_hist_vars%wice_soisno  = .false. 
 
    DEF_hist_vars%h2osoi       = .false. 
@@ -105,5 +105,22 @@
    DEF_hist_vars%srviln       = .true.
    DEF_hist_vars%srndln       = .true.
    DEF_hist_vars%srniln       = .true.
+
+   DEF_hist_vars%bbl_eff_rad      = .false.
+   DEF_hist_vars%ice_density      = .false.
+   DEF_hist_vars%lnd_ice_bc       = .false.
+   DEF_hist_vars%albice           = .false.
+   DEF_hist_vars%bare_ice_flg     = .true.
+   
+   DEF_hist_vars%cellA_snow     = .true.
+   DEF_hist_vars%cellV     = .false.
+   DEF_hist_vars%t_snowtop  = .false.
+   DEF_hist_vars%growth_period     = .false.
+
+   DEF_hist_vars%cellA_ice     = .true.
+   DEF_hist_vars%growth_period_ice     = .false.
+
+   DEF_hist_vars%pg_snow     = .false.
+
 
 /

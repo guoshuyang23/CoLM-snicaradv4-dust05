@@ -127,6 +127,7 @@ OBJS_BASIC =    \
 				 MOD_OrbCoszen.o                \
 				 MOD_3DCanopyRadiation.o        \
 				 MOD_Aerosol.o                  \
+				 MOD_SnowAlgae.o			    \
 				 MOD_SnowSnicar.o               \
 				 MOD_Albedo.o                   \
 				 MOD_SnowFraction.o             \
@@ -141,7 +142,7 @@ OBJS_BASIC =    \
 				 MOD_SoilParametersReadin.o     \
 				 MOD_HtopReadin.o               \
 				 MOD_UrbanReadin.o              \
-                     		 MOD_BGC_CNSummary.o            \
+                 MOD_BGC_CNSummary.o            \
 				 MOD_IniTimeVariable.o          \
 				 MOD_UrbanIniTimeVariable.o     \
 				 MOD_Hydro_HillslopeNetwork.o   \
@@ -312,6 +313,7 @@ OBJS_MAIN = \
 				MOD_Lulcc_TransferTrace.o                 \
 				MOD_Lulcc_MassEnergyConserve.o            \
 				MOD_Lulcc_Driver.o                        \
+			    MOD_SnicarData.o               \
 				CoLMDRIVER.o                              \
 				CoLMMAIN.o                                \
 				CoLM.o

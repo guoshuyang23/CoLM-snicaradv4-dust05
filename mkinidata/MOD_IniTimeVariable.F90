@@ -35,6 +35,8 @@ CONTAINS
                      ,alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd&
                      ,trad,tref,qref,rst,emis,zol,rib&
                      ,ustar,qstar,tstar,fm,fh,fq&
+                     ,bbl_eff_rad, ice_density, lnd_ice_bc, albice, bare_ice_flg, idate& !+CAW
+                     ,cellA_snow, bioA, cellV, bioV, ocV, growth_period, t_snowtop, cellA_ice, growth_period_ice   &
 #if(defined BGC)
                      ,use_cnini, totlitc, totsomc, totcwdc, decomp_cpools, decomp_cpools_vr, ctrunc_veg, ctrunc_soil, ctrunc_vr &
                      ,totlitn, totsomn, totcwdn, decomp_npools, decomp_npools_vr, ntrunc_veg, ntrunc_soil, ntrunc_vr &
@@ -95,6 +97,8 @@ CONTAINS
    INTEGER, intent(in) ::        &!
          ipatch,                 &! patch index
          patchtype                ! index for land cover TYPE [-]
+
+   integer, intent(in) :: idate(3)   ! next time-step /year/julian day/second in a day/ +CAW
 
    REAL(r8), intent(in) ::       &!
          fveg,                   &! fraction of vegetation cover
@@ -192,6 +196,12 @@ CONTAINS
          mss_dst4 ( maxsnl+1:0 ), &! mass concentration of dust aerosol species 4 (col,lyr) [kg/kg]
          ssno_lyr (2,2,maxsnl+1:1 ), &! snow layer absorption [-]
 
+         bbl_eff_rad  (3) , &! effective airbubble radii within the ice +CAW 
+         ice_density (3) , &! ice density  +CAW 
+         lnd_ice_bc  (3) , &! equivalent BC +CAW 
+         albice    (2,2) , &! ice albedo +CAW
+         bare_ice_flg    , &! ice fraction +CAW
+
                      ! Additional variables required by reginal model (WRF & RSM)
                      ! ---------------------------------------------------------
          trad,                   &! radiative temperature of surface [K]
@@ -207,6 +217,8 @@ CONTAINS
          fm,                     &! integral of profile function for momentum
          fh,                     &! integral of profile function for heat
          fq                       ! integral of profile function for moisture
+
+         REAL(r8), intent(out) :: cellA_snow, bioA, cellV, bioV, ocV, growth_period, t_snowtop, cellA_ice, growth_period_ice
 
 #ifdef BGC
    REAL(r8),intent(out) ::      &
@@ -620,6 +632,24 @@ CONTAINS
       mss_dst2  (:) = 0.
       mss_dst3  (:) = 0.
       mss_dst4  (:) = 0.
+
+      cellA_snow = 0.
+      bioA  = 0.
+      cellV = 0.
+      bioV  = 0.
+      ocV   = 0.
+      growth_period = 0.
+
+      cellA_ice = 0.
+      growth_period_ice = 0.
+
+      !bbl_eff_rad (:)  = 0. !+CAW
+      !ice_density (:)  = 0. !+CAW
+      !lnd_ice_bc  (:)  = 0. !+CAW
+      !albice    (:,:)  = 0.0 !+CAW
+      !bare_ice_flg     = 0.0 !+CAW
+
+
 
 #ifdef BGC
       totlitc                         = 0.0
@@ -1126,7 +1156,8 @@ CONTAINS
                     snl,wliq_soisno,wice_soisno,snw_rds,snofrz,&
                     mss_bcpho,mss_bcphi,mss_ocpho,mss_ocphi,&
                     mss_dst1,mss_dst2,mss_dst3,mss_dst4,&
-                    alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd)
+                    alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd,&
+                    bbl_eff_rad,ice_density,lnd_ice_bc,albice,bare_ice_flg,idate,cellA_snow,cellA_ice,snowdp)   ! +CAW 
    ELSE                 !ocean grid
       t_soisno(:) = 300.
       wice_soisno(:) = 0.
@@ -1159,6 +1190,7 @@ CONTAINS
       thermk = 0.0
       extkb = 0.0
       extkd = 0.0
+      
    ENDIF
 
    ! Additional variables required by reginal model (WRF & RSM)

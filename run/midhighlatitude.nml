@@ -28,11 +28,11 @@
    
    DEF_dir_rawdata  = '/tera07/CLMrawdata/'
    DEF_dir_runtime  = '/tera07/CoLMruntime/'
-   DEF_dir_output  = '/stu01/guosy23/case/midhighlatitude/ERA5_SNICAR_AD_RT/'
+   DEF_dir_output  = '/stu01/guosy23/case/midhighlatitude/CRUJRA_newbaseline_newaerodep/'
   
   
    ! ----- forcing -----
-   DEF_forcing_namelist = './forcing/ERA5.nml'
+   DEF_forcing_namelist = './forcing/CRUJRA.nml'
 
    ! LAI
    DEF_LAI_MONTHLY = .true.

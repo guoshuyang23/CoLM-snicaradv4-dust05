@@ -54,6 +54,11 @@ SAVE
   REAL(r8), allocatable :: forc_hpbl  (:)     ! atmospheric boundary layer height [m]
   real(r8), allocatable :: forc_aerdep(:,:)   ! atmospheric aerosol deposition data [kg/m/s]
 
+  real(r8), allocatable :: bbl_eff_rad_initial(:,:)   ! effective airbubble radii within the ice  +CAW
+  real(r8), allocatable :: ice_density_initial(:,:)   ! ice density  +CAW 
+  real(r8), allocatable :: lnd_ice_bc_initial(:,:)    ! equivalent BC +CAW 
+
+
   ! PUBLIC MEMBER FUNCTIONS:
   PUBLIC :: allocate_1D_Forcing
   PUBLIC :: deallocate_1D_Forcing
@@ -109,6 +114,13 @@ SAVE
 
         IF (DEF_Aerosol_Readin) THEN
            allocate (forc_aerdep(14,numpatch) ) ! atmospheric aerosol deposition data [kg/m/s]
+        ENDIF
+
+
+        IF (DEF_GrIS_Readin) THEN
+           allocate (bbl_eff_rad_initial(3,numpatch) ) ! effective airbubble radii within the ice  +CAW
+           allocate (ice_density_initial(3,numpatch) ) ! ice density  +CAW 
+           allocate (lnd_ice_bc_initial(3,numpatch) )  ! equivalent BC +CAW
         ENDIF
 
      ENDIF
@@ -175,6 +187,12 @@ SAVE
 
            IF (DEF_Aerosol_Readin) THEN
               deallocate ( forc_aerdep ) ! atmospheric aerosol deposition data [kg/m/s]
+           ENDIF
+
+           IF (DEF_GrIS_Readin) THEN
+              deallocate (bbl_eff_rad_initial ) ! effective airbubble radii within the ice  +CAW
+              deallocate (ice_density_initial ) ! ice density  +CAW 
+              deallocate (lnd_ice_bc_initial ) ! equivalent BC +CAW
            ENDIF
 
         ENDIF

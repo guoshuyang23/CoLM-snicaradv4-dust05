@@ -1054,6 +1054,8 @@ MODULE MOD_Initialize
                ,thermk(i),extkb(i),extkd(i)&
                ,trad(i),tref(i),qref(i),rst(i),emis(i),zol(i),rib(i)&
                ,ustar(i),qstar(i),tstar(i),fm(i),fh(i),fq(i)&
+               ,bbl_eff_rad(:,i),ice_density(:,i),lnd_ice_bc(:,i),albice(:,:,i),bare_ice_flg(i),idate&   !+CAW
+               ,cellA_snow(i), bioA(i), cellV(i), bioV(i), ocV(i), growth_period(i), t_snowtop(i), cellA_ice(i), growth_period_ice(i)  &
 #ifdef BGC
                ,use_cnini, totlitc(i), totsomc(i), totcwdc(i), decomp_cpools(:,i), decomp_cpools_vr(:,:,i) &
                ,ctrunc_veg(i), ctrunc_soil(i), ctrunc_vr(:,i) &

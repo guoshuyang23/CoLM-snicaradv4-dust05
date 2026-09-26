@@ -47,7 +47,7 @@ SUBROUTINE CoLMMAIN ( &
            ! cbl forcing
            forc_hpbl,                                               &
            ! aerosol deposition
-           forc_aerdep,                                             &
+           forc_aerdep,                                             &   
 
          ! land surface variables required for restart
            z_sno,        dz_sno,       t_soisno,     wliq_soisno,   &
@@ -68,6 +68,8 @@ SUBROUTINE CoLMMAIN ( &
            snw_rds,      ssno_lyr,                                  &
            mss_bcpho,    mss_bcphi,    mss_ocpho,     mss_ocphi,    &
            mss_dst1,     mss_dst2,     mss_dst3,      mss_dst4,     &
+           bbl_eff_rad, ice_density, lnd_ice_bc, bbl_eff_rad_initial, ice_density_initial, lnd_ice_bc_initial, albice, bare_ice_flg, & !+CAW
+           cellA_snow, bioA, cellV, bioV, ocV, growth_period, t_snowtop,  cellA_ice, growth_period_ice, pg_snow, & 
 
          ! additional diagnostic variables for output
            laisun,       laisha,       rootr,rootflux,rss,          &
@@ -154,6 +156,7 @@ SUBROUTINE CoLMMAIN ( &
   USE MOD_Glacier
   USE MOD_Lake
   USE MOD_SimpleOcean
+  USE MOD_SnowAlgae
   USE MOD_Albedo
   USE MOD_LAIEmpirical
   USE MOD_TimeManager
@@ -295,7 +298,10 @@ SUBROUTINE CoLMMAIN ( &
         forc_hgt_q  ,&! observational height of humidity [m]
         forc_rhoair ,&! density air [kg/m3]
         forc_hpbl   ,&! atmospheric boundary layer height [m]
-        forc_aerdep(14)!atmospheric aerosol deposition data [kg/m/s]
+        forc_aerdep(14),&!atmospheric aerosol deposition data [kg/m/s]
+        bbl_eff_rad_initial(3) ,&!effective airbubble radii within the ice  +CAW 
+        ice_density_initial(3) ,&!ice density  +CAW 
+        lnd_ice_bc_initial(3)    !equivalent BC +CAW 
 
 #if(defined CaMa_Flood)
    real(r8), intent(in)    :: fldfrc    !inundation fraction--> allow re-evaporation and infiltrition![0-1]
@@ -369,7 +375,10 @@ SUBROUTINE CoLMMAIN ( &
         ssno(2,2)   ,&! ground snow absorption [-]
         thermk      ,&! canopy gap fraction for tir radiation
         extkb       ,&! (k, g(mu)/mu) direct solar extinction coefficient
-        extkd         ! diffuse and scattered diffuse PAR extinction coefficient
+        extkd       ,&! diffuse and scattered diffuse PAR extinction coefficient
+
+        albice(2,2) ,&! ice albedo [-] +CAW
+        bare_ice_flg  ! ice fraction [-] +CAW
 
 
 ! additional diagnostic variables for output
@@ -458,6 +467,14 @@ SUBROUTINE CoLMMAIN ( &
         fh          ,&! integral of profile function for heat
         fq            ! integral of profile function for moisture
 
+  real(r8), intent(inout) :: bbl_eff_rad         ( 3 )  !effective airbubble radii within the ice  +CAW 
+  real(r8), intent(inout) :: ice_density         ( 3 )  !ice density  +CAW  
+  real(r8), intent(inout) :: lnd_ice_bc          ( 3 )  !equivalent BC  +CAW 
+  !!!
+  real(r8), intent(inout) :: cellA_snow, bioA, cellV, bioV, ocV, growth_period, t_snowtop, growth_period_ice, cellA_ice
+
+  real(r8), intent(inout) :: pg_snow   ! snowfall onto ground including canopy runoff [kg/(m2 s)]
+
 ! ----------------------- Local  Variables -----------------------------
    real(r8) :: &
         calday      ,&! Julian cal day (1.xx to 365.xx)
@@ -502,7 +519,7 @@ SUBROUTINE CoLMMAIN ( &
         t_precip    ,&! snowfall/rainfall temperature [kelvin]
         bifall      ,&! bulk density of newly fallen dry snow [kg/m3]
         pg_rain     ,&! rainfall onto ground including canopy runoff [kg/(m2 s)]
-        pg_snow     ,&! snowfall onto ground including canopy runoff [kg/(m2 s)]
+      !   pg_snow     ,&! snowfall onto ground including canopy runoff [kg/(m2 s)]
         qintr_rain  ,&! rainfall interception (mm h2o/s)
         qintr_snow  ,&! snowfall interception (mm h2o/s)
         errw_rsub     ! the possible subsurface runoff deficit after PHS is included
@@ -520,7 +537,6 @@ SUBROUTINE CoLMMAIN ( &
       real(r8) t_soisno_    (maxsnl+1:1)  !soil + snow layer temperature [K]
       real(r8) dz_soisno_   (maxsnl+1:1)  !layer thickness (m)
       real(r8) sabg_snow_lyr(maxsnl+1:1)  !snow layer absorption [W/m-2]
-
       !----------------------------------------------------------------------
 
       real(r8) :: a, aa, gwat
@@ -568,6 +584,19 @@ SUBROUTINE CoLMMAIN ( &
       ELSE
          forc_aer(:) = 0.            ! manual setting
         !forc_aer(:) = 4.2E-7        ! manual setting
+      ENDIF
+
+
+      ! bareice physical value +CAW
+      IF (DEF_GrIS_Readin) THEN
+         bbl_eff_rad(:) = bbl_eff_rad_initial  ! read from outside forcing file
+         ice_density(:) = ice_density_initial  ! read from outside forcing file
+         lnd_ice_bc(:)  = lnd_ice_bc_initial  ! read from outside forcing file
+         !write(*,*) "line 588 bbl_eff_rad ----->", bbl_eff_rad 
+      ELSE
+         bbl_eff_rad(:) = 436             ! manual setting
+         ice_density(:) = 753             ! manual setting
+         lnd_ice_bc (:) = 240             ! manual setting
       ENDIF
 
 
@@ -1441,6 +1470,10 @@ ENDIF
        ! albedos
        ! we supposed CALL it every time-step, because
        ! other vegeation related parameters are needed to create
+       CALL Algae_Growth_Model(ipatch, patchtype, snowdp, t_soisno_, snl, &
+                                 pg_snow, solvd, solvi, solnd, solni, deltim, &
+                                 cellA_snow, bioA, cellV, bioV, ocV, growth_period, t_snowtop, growth_period_ice, cellA_ice)
+
        IF (doalb) THEN
             CALL albland (ipatch, patchtype,deltim,&
                  soil_s_v_alb,soil_d_v_alb,soil_s_n_alb,soil_d_n_alb,&
@@ -1449,7 +1482,8 @@ ENDIF
                  snl,wliq_soisno,wice_soisno,snw_rds,snofrz,&
                  mss_bcpho,mss_bcphi,mss_ocpho,mss_ocphi,&
                  mss_dst1,mss_dst2,mss_dst3,mss_dst4,&
-                 alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd)
+                 alb,ssun,ssha,ssoi,ssno,ssno_lyr,thermk,extkb,extkd,&
+                 bbl_eff_rad,ice_density,lnd_ice_bc,albice,bare_ice_flg,idate, cellA_snow, cellA_ice, snowdp ) ! +CAW
        ENDIF
     ELSE                   !OCEAN
        sag = 0.0

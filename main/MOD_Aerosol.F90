@@ -30,7 +30,7 @@ MODULE MOD_Aerosol
     type(mapping_grid2pset_type) :: mg2p_aerdep
 
     integer, parameter :: start_year = 1849
-    integer, parameter :: end_year   = 2001
+    integer, parameter :: end_year   = 2015
 
     integer :: month_p
 
@@ -305,10 +305,10 @@ CONTAINS
 
      IF (DEF_Aerosol_Clim) THEN
         ! climatology data
-        file_aerosol = trim(DEF_dir_runtime) // '/aerosol/aerosoldep_monthly_2000_mean_0.9x1.25_c090529.nc'
+        file_aerosol = '/tera02/yuanhua/aerosol/aerosoldep_monthly_2000_mean_0.9x1.25_c090529.nc'
      ELSE
         ! yearly change data
-        file_aerosol = trim(DEF_dir_runtime) // '/aerosol/aerosoldep_monthly_1849-2001_0.9x1.25_c090529.nc'
+        file_aerosol = '/stu01/guosy23/aero_dep/aerosoldep_WACCM.ensmean_monthly_hist_1849-2015_0.9x1.25_CMIP6_c180926.nc'
      ENDIF
 
      CALL ncio_read_bcast_serial (file_aerosol, 'lat', lat)
@@ -338,7 +338,7 @@ CONTAINS
 
      integer, intent(in) :: idate(3)
 
-     integer :: itime, year, month, mday
+     integer :: itime, year, month, mday, itime_year ! itime_year is added for snow algae 
 
      year = idate(1)
      CALL julian2monthday (idate(1), idate(2), month, mday)
@@ -425,6 +425,7 @@ CONTAINS
 
 
   END SUBROUTINE AerosolDepReadin
+
 
 
 END MODULE MOD_Aerosol

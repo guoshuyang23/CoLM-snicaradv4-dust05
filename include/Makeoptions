@@ -14,5 +14,3 @@
  FOPTS = -qopenmp -O2 -traceback -r8 -free -check uninit -check bounds
 
  LDFLAGS = -L${NETCDF_LIB} -lnetcdff -L${LAPACK_LIB} -llapack -lblas
-
-

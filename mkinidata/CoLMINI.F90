@@ -141,7 +141,7 @@ PROGRAM CoLMINI
 #endif
 
    ! Read in SNICAR optical and aging parameters
-   CALL SnowOptics_init( DEF_file_snowoptics ) ! SNICAR optical parameters
+   CALL SnowOptics_init( DEF_file_snowoptics, DEF_file_icephyprop ) ! SNICAR optical parameters +CAW
    CALL SnowAge_init( DEF_file_snowaging )     ! SNICAR aging   parameters
 
    CALL initialize (casename, dir_landdata, dir_restart, idate, lc_year, greenwich)
